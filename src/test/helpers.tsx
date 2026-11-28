@@ -1,0 +1,35 @@
+import { configureStore } from '@reduxjs/toolkit';
+import { render } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { Provider } from 'react-redux';
+import authReducer from '@/features/auth/authSlice';
+import contratosReducer from '@/features/contratos/contratosSlice';
+import solicitudesReducer from '@/features/solicitudes/solicitudesSlice';
+
+/** Store real con los mismos reducers que la app; sin Turso ni secretos. */
+export function crearStore() {
+  return configureStore({
+    reducer: {
+      auth: authReducer,
+      solicitudes: solicitudesReducer,
+      contratos: contratosReducer,
+    },
+  });
+}
+
+export type StoreDePrueba = ReturnType<typeof crearStore>;
+
+export function renderConStore(ui: ReactElement, store: StoreDePrueba = crearStore()) {
+  return { store, ...render(<Provider store={store}>{ui}</Provider>) };
+}
+
+export function respuesta(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+export function respuestaError(mensaje: string, status: number): Response {
+  return respuesta({ error: mensaje }, status);
+}
