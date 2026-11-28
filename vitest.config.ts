@@ -34,6 +34,9 @@ export default defineConfig({
         'src/components/propietarios/PropietariosTable.tsx',
         'src/components/inquilinos/InquilinoForm.tsx',
         'src/components/inquilinos/InquilinosTable.tsx',
+        'src/components/pagos/PagoForm.tsx',
+        'src/components/pagos/PagosTable.tsx',
+        'src/components/pagos/ReciboLink.tsx',
       ],
       thresholds: {
         lines: 60,
