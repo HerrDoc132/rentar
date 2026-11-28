@@ -6,6 +6,7 @@ import propiedadesReducer from '@/features/propiedades/propiedadesSlice';
 import propietariosReducer from '@/features/propietarios/propietariosSlice';
 import inquilinosReducer from '@/features/inquilinos/inquilinosSlice';
 import pagosReducer from '@/features/pagos/pagosSlice';
+import usuariosReducer from '@/features/usuarios/usuariosSlice';
 
 export const store = configureStore({
   reducer: {
@@ -16,6 +17,7 @@ export const store = configureStore({
     propietarios: propietariosReducer,
     inquilinos: inquilinosReducer,
     pagos: pagosReducer,
+    usuarios: usuariosReducer,
   },
 });
 

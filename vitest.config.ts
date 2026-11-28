@@ -37,6 +37,8 @@ export default defineConfig({
         'src/components/pagos/PagoForm.tsx',
         'src/components/pagos/PagosTable.tsx',
         'src/components/pagos/ReciboLink.tsx',
+        'src/components/usuarios/AsignarRolModal.tsx',
+        'src/components/usuarios/UsuariosTable.tsx',
       ],
       thresholds: {
         lines: 60,
