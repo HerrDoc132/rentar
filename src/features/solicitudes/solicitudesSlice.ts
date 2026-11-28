@@ -10,6 +10,8 @@ export interface SolicitudItem {
   visitanteEmail: string | null;
   estado: EstadoSolicitudUI;
   creadoEn: string | null;
+  /** Texto calculado con zona horaria fija; seguro para SSR/hidratación. */
+  creadoEnTexto: string;
   propiedadNombre: string;
 }
 
