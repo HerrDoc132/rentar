@@ -1,0 +1,33 @@
+import path from 'node:path';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  resolve: {
+    alias: { '@': path.resolve(__dirname, 'src') },
+  },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    clearMocks: true,
+    restoreMocks: true,
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json', 'html'],
+      include: [
+        'src/features/**/*.{ts,tsx}',
+        'src/lib/**/*.{ts,tsx}',
+        'src/hooks/**/*.{ts,tsx}',
+        'src/components/solicitudes/SolicitudesTable.tsx',
+        'src/components/contratos/ContratoForm.tsx',
+        'src/components/contratos/ContratosTable.tsx',
+      ],
+      thresholds: {
+        lines: 60,
+        'src/features/**': { lines: 80 },
+        'src/lib/**': { lines: 80 },
+        'src/hooks/**': { lines: 80 },
+      },
+    },
+  },
+});
