@@ -4,6 +4,7 @@ import solicitudesReducer from '@/features/solicitudes/solicitudesSlice';
 import contratosReducer from '@/features/contratos/contratosSlice';
 import propiedadesReducer from '@/features/propiedades/propiedadesSlice';
 import propietariosReducer from '@/features/propietarios/propietariosSlice';
+import inquilinosReducer from '@/features/inquilinos/inquilinosSlice';
 
 export const store = configureStore({
   reducer: {
@@ -12,6 +13,7 @@ export const store = configureStore({
     contratos: contratosReducer,
     propiedades: propiedadesReducer,
     propietarios: propietariosReducer,
+    inquilinos: inquilinosReducer,
   },
 });
 

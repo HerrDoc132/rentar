@@ -6,6 +6,7 @@ import authReducer from '@/features/auth/authSlice';
 import contratosReducer from '@/features/contratos/contratosSlice';
 import propiedadesReducer from '@/features/propiedades/propiedadesSlice';
 import propietariosReducer from '@/features/propietarios/propietariosSlice';
+import inquilinosReducer from '@/features/inquilinos/inquilinosSlice';
 import solicitudesReducer from '@/features/solicitudes/solicitudesSlice';
 
 /** Store real con los mismos reducers que la app; sin Turso ni secretos. */
@@ -17,6 +18,7 @@ export function crearStore() {
       contratos: contratosReducer,
       propiedades: propiedadesReducer,
       propietarios: propietariosReducer,
+      inquilinos: inquilinosReducer,
     },
   });
 }
