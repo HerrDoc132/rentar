@@ -4,6 +4,11 @@ import type { ReactElement } from 'react';
 import { Provider } from 'react-redux';
 import authReducer from '@/features/auth/authSlice';
 import contratosReducer from '@/features/contratos/contratosSlice';
+import propiedadesReducer from '@/features/propiedades/propiedadesSlice';
+import propietariosReducer from '@/features/propietarios/propietariosSlice';
+import inquilinosReducer from '@/features/inquilinos/inquilinosSlice';
+import pagosReducer from '@/features/pagos/pagosSlice';
+import usuariosReducer from '@/features/usuarios/usuariosSlice';
 import solicitudesReducer from '@/features/solicitudes/solicitudesSlice';
 
 /** Store real con los mismos reducers que la app; sin Turso ni secretos. */
@@ -13,6 +18,11 @@ export function crearStore() {
       auth: authReducer,
       solicitudes: solicitudesReducer,
       contratos: contratosReducer,
+      propiedades: propiedadesReducer,
+      propietarios: propietariosReducer,
+      inquilinos: inquilinosReducer,
+      pagos: pagosReducer,
+      usuarios: usuariosReducer,
     },
   });
 }
