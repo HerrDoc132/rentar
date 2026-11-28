@@ -21,6 +21,8 @@ export default defineConfig({
         'src/components/solicitudes/SolicitudesTable.tsx',
         'src/components/contratos/ContratoForm.tsx',
         'src/components/contratos/ContratosTable.tsx',
+        'src/components/contratos/ActualizarMontoModal.tsx',
+        'src/components/contratos/ContratoHistorialModal.tsx',
       ],
       thresholds: {
         lines: 60,

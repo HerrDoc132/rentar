@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAppDispatch } from '@/hooks/redux';
 import { getHistorial, type HistorialItem } from '@/features/contratos/contratosSlice';
+import { formatearFechaHora } from '@/lib/fechas';
 import { Button } from '@/components/ui/button';
 import {
   Dialog, DialogContent, DialogDescription,
@@ -54,7 +55,7 @@ export function ContratoHistorialModal({ contratoId }: { contratoId: number }) {
                 </span>
                 <div className="mt-0.5 text-xs text-slate-400">
                   {h.usuario}
-                  {h.creadoEn && ` · ${new Date(h.creadoEn).toLocaleString('es-AR')}`}
+                  {h.creadoEn && ` · ${formatearFechaHora(h.creadoEn)}`}
                 </div>
               </div>
             ))}

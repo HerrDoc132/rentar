@@ -1,7 +1,7 @@
 import { desc, eq } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { propiedades, solicitudes, type EstadoSolicitud } from '@/db/schema';
-import { badRequest } from '@/lib/errores';
+import { badRequest, notFound } from '@/lib/errores';
 
 export async function listar() {
   return db
@@ -35,7 +35,9 @@ export async function actualizarEstado(id: number, estado: string) {
   if (!['nueva', 'contactado', 'cerrada'].includes(estado)) {
     throw badRequest('Estado inválido.');
   }
-  await db.update(solicitudes)
+  const actualizadas = await db.update(solicitudes)
     .set({ estado: estado as EstadoSolicitud })
-    .where(eq(solicitudes.id, id));
+    .where(eq(solicitudes.id, id))
+    .returning({ id: solicitudes.id });
+  if (actualizadas.length === 0) throw notFound('Solicitud no encontrada.');
 }

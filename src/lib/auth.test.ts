@@ -148,9 +148,16 @@ describe('lib/auth', () => {
 
   it('obtenerUsuarioOpcional devuelve el usuario con sesión válida', async () => {
     m.cookieGet.mockReturnValue({ value: 'token-valido' });
-    m.limit.mockResolvedValue([usuario]);
+    m.limit.mockResolvedValue([{ ...usuario, activo: true }]);
 
     expect(await obtenerUsuarioOpcional()).toEqual(usuario);
+  });
+
+  it('obtenerUsuarioOpcional ignora cuentas desactivadas', async () => {
+    m.cookieGet.mockReturnValue({ value: 'token-valido' });
+    m.limit.mockResolvedValue([{ ...usuario, activo: false }]);
+
+    expect(await obtenerUsuarioOpcional()).toBeNull();
   });
 
   it('requireAdmin solo permite al rol admin', () => {
