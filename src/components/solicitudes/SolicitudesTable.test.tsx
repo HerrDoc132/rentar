@@ -90,6 +90,18 @@ describe('SolicitudesTable', () => {
     renderConStore(<SolicitudesTable iniciales={[]} />);
     expect(screen.getByText('Sin solicitudes.')).toBeInTheDocument();
   });
+
+  it('abre el panel de requisitos de la solicitud desde la fila', () => {
+    fetchMock.mockResolvedValue(respuesta({ requisitos: [] }));
+    renderConStore(<SolicitudesTable iniciales={[inicial]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Requisitos de la solicitud 7' }));
+
+    expect(screen.getByText('Requisitos de la solicitud #7')).toBeInTheDocument();
+    expect(screen.getByText('Sin requisitos todavía.')).toBeInTheDocument();
+  });
 });
+
+vi.mock('@/components/ui/dialog', async () => await import('@/test/dialog-falso'));
 
 vi.mock('@/components/ui/select', async () => await import('@/test/select-falso'));

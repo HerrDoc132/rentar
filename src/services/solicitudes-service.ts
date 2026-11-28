@@ -19,6 +19,7 @@ export async function crear(dto: {
   usuarioId?: number | null;
   visitanteNombre?: string | null;
   visitanteEmail?: string | null;
+  visitanteDni?: string | null;
 }) {
   if (!dto.propiedadId) throw badRequest('propiedadId es obligatorio.');
   const [nueva] = await db.insert(solicitudes).values({
@@ -26,6 +27,7 @@ export async function crear(dto: {
     usuarioId: dto.usuarioId ?? null,
     visitanteNombre: dto.visitanteNombre || null,
     visitanteEmail: dto.visitanteEmail || null,
+    visitanteDni: dto.visitanteDni || null,
     estado: 'nueva',
   }).returning();
   return nueva.id;

@@ -3,7 +3,8 @@
 import { useCallback } from 'react';
 import { useAppDispatch, useAppSelector } from '@/hooks/redux';
 import {
-  login, logout, me, recuperarPassword, registro, restablecerPassword, limpiarError,
+  cambiarPasswordTemporal, login, logout, me, recuperarPassword, registro,
+  restablecerPassword, limpiarError,
 } from '@/features/auth/authSlice';
 
 export function useAuth() {
@@ -34,6 +35,11 @@ export function useAuth() {
     [dispatch],
   );
 
+  const cambiarPassword = useCallback(
+    (datos: { token: string; password: string }) => dispatch(cambiarPasswordTemporal(datos)).unwrap(),
+    [dispatch],
+  );
+
   const resetError = useCallback(() => dispatch(limpiarError()), [dispatch]);
 
   return {
@@ -49,6 +55,7 @@ export function useAuth() {
     cargarSesion,
     recuperarPassword: recuperar,
     restablecerPassword: restablecer,
+    cambiarPasswordTemporal: cambiarPassword,
     resetError,
   };
 }

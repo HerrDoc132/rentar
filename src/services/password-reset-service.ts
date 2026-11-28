@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { hash } from 'bcryptjs';
+import { compare, hash } from 'bcryptjs';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { passwordResetTokens, sesiones, usuarios } from '@/db/schema';
@@ -39,6 +39,7 @@ export async function solicitarRecuperacion(emailCrudo: string): Promise<void> {
   await db.insert(passwordResetTokens).values({
     usuarioId: encontrados[0].id,
     tokenHash: hashToken(token),
+    tipo: 'recuperacion',
     expiraEn,
   });
 
@@ -67,6 +68,7 @@ export async function restablecerPassword(token: string, password: string): Prom
       usuarioId: passwordResetTokens.usuarioId,
       expiraEn: passwordResetTokens.expiraEn,
       usadoEn: passwordResetTokens.usadoEn,
+      tipo: passwordResetTokens.tipo,
       email: usuarios.email,
     })
     .from(passwordResetTokens)
@@ -74,6 +76,7 @@ export async function restablecerPassword(token: string, password: string): Prom
     .where(
       and(
         eq(passwordResetTokens.tokenHash, hashToken(token)),
+        eq(passwordResetTokens.tipo, 'recuperacion'),
         gt(passwordResetTokens.expiraEn, new Date()),
         isNull(passwordResetTokens.usadoEn),
       ),
@@ -81,7 +84,7 @@ export async function restablecerPassword(token: string, password: string): Prom
     .limit(1);
   const fila = filas[0];
   // Doble control: la BD filtra, pero el servicio también rechaza filas usadas/vencidas.
-  if (!fila || fila.usadoEn || fila.expiraEn.getTime() <= Date.now()) {
+  if (!fila || fila.tipo !== 'recuperacion' || fila.usadoEn || fila.expiraEn.getTime() <= Date.now()) {
     throw badRequest('El link no es válido o venció.');
   }
 
@@ -90,6 +93,51 @@ export async function restablecerPassword(token: string, password: string): Prom
   await db.update(passwordResetTokens).set({ usadoEn: new Date() }).where(eq(passwordResetTokens.id, fila.id));
   await db.delete(sesiones).where(eq(sesiones.usuarioId, fila.usuarioId));
   await registrarAuditoria(fila.email, 'Restableció su contraseña');
+
+  return { usuarioId: fila.usuarioId };
+}
+
+/** Cambia la contraseña temporal entregada al aprobar una solicitud (24 h, un solo uso). */
+export async function cambiarPasswordTemporal(token: string, passwordNueva: string): Promise<{ usuarioId: number }> {
+  if (!token?.trim()) throw badRequest('El link no es válido o venció.');
+  if (!passwordNueva || passwordNueva.length < 6) {
+    throw badRequest('La contraseña debe tener al menos 6 caracteres.');
+  }
+
+  const filas = await db
+    .select({
+      id: passwordResetTokens.id,
+      usuarioId: passwordResetTokens.usuarioId,
+      expiraEn: passwordResetTokens.expiraEn,
+      usadoEn: passwordResetTokens.usadoEn,
+      tipo: passwordResetTokens.tipo,
+      email: usuarios.email,
+      passwordHash: usuarios.passwordHash,
+    })
+    .from(passwordResetTokens)
+    .innerJoin(usuarios, eq(passwordResetTokens.usuarioId, usuarios.id))
+    .where(
+      and(
+        eq(passwordResetTokens.tokenHash, hashToken(token)),
+        eq(passwordResetTokens.tipo, 'activacion'),
+        gt(passwordResetTokens.expiraEn, new Date()),
+        isNull(passwordResetTokens.usadoEn),
+      ),
+    )
+    .limit(1);
+  const fila = filas[0];
+  if (!fila || fila.tipo !== 'activacion' || fila.usadoEn || fila.expiraEn.getTime() <= Date.now()) {
+    throw badRequest('El link no es válido o venció.');
+  }
+  if (await compare(passwordNueva, fila.passwordHash)) {
+    throw badRequest('No podés reutilizar la contraseña temporal.');
+  }
+
+  const passwordHash = await hash(passwordNueva, 10);
+  await db.update(usuarios).set({ passwordHash }).where(eq(usuarios.id, fila.usuarioId));
+  await db.update(passwordResetTokens).set({ usadoEn: new Date() }).where(eq(passwordResetTokens.id, fila.id));
+  await db.delete(sesiones).where(eq(sesiones.usuarioId, fila.usuarioId));
+  await registrarAuditoria(fila.email, 'Cambió su contraseña temporal y activó su cuenta');
 
   return { usuarioId: fila.usuarioId };
 }

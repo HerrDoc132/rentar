@@ -20,6 +20,7 @@ const m = vi.hoisted(() => {
     limit, chain, valuesInsert, insert, whereUpdate, update, whereDelete, del,
     select: vi.fn(() => chain),
     hash: vi.fn(async () => 'hash-bcrypt'),
+    compare: vi.fn(async () => false),
     enviarCorreo: vi.fn(async (correo: { para: string; asunto: string; html: string }) => { void correo; }),
     registrarAuditoria: vi.fn(async () => undefined),
   };
@@ -28,11 +29,13 @@ const m = vi.hoisted(() => {
 vi.mock('@/db/client', () => ({
   db: { select: m.select, insert: m.insert, update: m.update, delete: m.del },
 }));
-vi.mock('bcryptjs', () => ({ hash: m.hash }));
+vi.mock('bcryptjs', () => ({ hash: m.hash, compare: m.compare }));
 vi.mock('@/lib/email', () => ({ enviarCorreo: m.enviarCorreo }));
 vi.mock('@/lib/auditoria', () => ({ registrarAuditoria: m.registrarAuditoria }));
 
-import { solicitarRecuperacion, restablecerPassword } from './password-reset-service';
+import {
+  cambiarPasswordTemporal, solicitarRecuperacion, restablecerPassword,
+} from './password-reset-service';
 
 const usuarioFila = {
   id: 7,
@@ -46,7 +49,9 @@ const tokenFila = {
   tokenHash: 'hash-del-token',
   expiraEn: new Date(Date.now() + 60_000),
   usadoEn: null,
+  tipo: 'recuperacion' as const,
   email: 'ana@test.com',
+  passwordHash: 'hash-temporal',
 };
 
 describe('services/password-reset-service', () => {
@@ -54,6 +59,7 @@ describe('services/password-reset-service', () => {
     vi.clearAllMocks();
     m.limit.mockResolvedValue([usuarioFila]);
     m.hash.mockResolvedValue('hash-bcrypt');
+    m.compare.mockResolvedValue(false);
   });
 
   it('solicitarRecuperacion guarda solo el hash y envía el link con el token sin revelar la cuenta', async () => {
@@ -63,7 +69,7 @@ describe('services/password-reset-service', () => {
     const correo = m.enviarCorreo.mock.calls[0][0];
     const tokenDelLink = correo.html.split('token=')[1].split('"')[0];
 
-    expect(valores).toMatchObject({ usuarioId: 7 });
+    expect(valores).toMatchObject({ usuarioId: 7, tipo: 'recuperacion' });
     expect(valores).not.toHaveProperty('token');
     expect(valores.tokenHash).toBe(createHash('sha256').update(tokenDelLink).digest('hex'));
     const expiraEn = valores.expiraEn as Date;
@@ -111,6 +117,45 @@ describe('services/password-reset-service', () => {
     expect(m.registrarAuditoria).toHaveBeenCalledWith(
       'ana@test.com',
       expect.stringContaining('Restableció su contraseña'),
+    );
+  });
+
+  it('restablecerPassword rechaza un token de activación', async () => {
+    m.limit.mockResolvedValue([{ ...tokenFila, tipo: 'activacion' }]);
+
+    await expect(restablecerPassword('token-activacion', 'nueva-clave')).rejects.toMatchObject({ status: 400 });
+    expect(m.whereUpdate).not.toHaveBeenCalled();
+  });
+
+  it('cambiarPasswordTemporal rechaza reutilizar la contraseña temporal', async () => {
+    m.limit.mockResolvedValue([{ ...tokenFila, tipo: 'activacion' }]);
+    m.compare.mockResolvedValueOnce(true);
+
+    await expect(cambiarPasswordTemporal('token-activacion', 'temporal'))
+      .rejects.toMatchObject({ status: 400, message: 'No podés reutilizar la contraseña temporal.' });
+    expect(m.whereUpdate).not.toHaveBeenCalled();
+  });
+
+  it('cambiarPasswordTemporal rechaza un token de recuperación', async () => {
+    m.limit.mockResolvedValue([tokenFila]);
+
+    await expect(cambiarPasswordTemporal('token-recuperacion', 'nueva-clave')).rejects.toMatchObject({ status: 400 });
+    expect(m.whereUpdate).not.toHaveBeenCalled();
+  });
+
+  it('cambiarPasswordTemporal guarda la nueva, invalida el token y prepara la sesión', async () => {
+    m.limit.mockResolvedValue([{ ...tokenFila, tipo: 'activacion' }]);
+    m.compare.mockResolvedValueOnce(false);
+
+    expect(await cambiarPasswordTemporal('token-activacion', 'nueva-clave-segura')).toEqual({ usuarioId: 7 });
+
+    expect(m.compare).toHaveBeenCalledWith('nueva-clave-segura', 'hash-temporal');
+    expect(m.hash).toHaveBeenCalledWith('nueva-clave-segura', 10);
+    expect(m.whereUpdate).toHaveBeenCalled();
+    expect(m.whereDelete).toHaveBeenCalled();
+    expect(m.registrarAuditoria).toHaveBeenCalledWith(
+      'ana@test.com',
+      expect.stringContaining('Cambió su contraseña temporal'),
     );
   });
 });

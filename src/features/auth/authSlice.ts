@@ -158,6 +158,26 @@ export const restablecerPassword = createAsyncThunk<UsuarioPublico, DatosRestabl
   },
 );
 
+export const cambiarPasswordTemporal = createAsyncThunk<UsuarioPublico, DatosRestablecer, { rejectValue: string }>(
+  'auth/cambiarPasswordTemporal',
+  async (datos, { rejectWithValue }) => {
+    try {
+      const res = await fetch('/api/auth/cambiar-contraseña', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(datos),
+      });
+      if (!res.ok) {
+        return rejectWithValue(await leerError(res, 'No se pudo cambiar la contraseña.'));
+      }
+      const data = (await res.json()) as RespuestaAuth;
+      return data.usuario;
+    } catch {
+      return rejectWithValue('No se pudo conectar con el servidor.');
+    }
+  },
+);
+
 const authSlice = createSlice({
   name: 'auth',
   initialState,
@@ -244,6 +264,19 @@ const authSlice = createSlice({
       .addCase(restablecerPassword.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload ?? 'El link no es válido o venció.';
+      })
+      .addCase(cambiarPasswordTemporal.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(cambiarPasswordTemporal.fulfilled, (state, action) => {
+        state.loading = false;
+        state.usuario = action.payload;
+        state.initialized = true;
+      })
+      .addCase(cambiarPasswordTemporal.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload ?? 'No se pudo cambiar la contraseña.';
       });
   },
 });

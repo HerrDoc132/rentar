@@ -11,14 +11,18 @@ import bcrypt from 'bcryptjs';
 import { db } from '../src/db/client';
 import {
   alertas, auditoria, contratoHistorial, contratos, inquilinos,
-  pagos, propiedades, propietarios, sesiones, solicitudes, usuarios,
+  pagos, passwordResetTokens, propiedades, propietarios, requisitosCatalogo,
+  sesiones, solicitudRequisitos, solicitudes, usuarios,
 } from '../src/db/schema';
 
 const centavos = (pesos: number) => Math.round(pesos * 100);
 
 async function seed() {
   console.log('🧹 Limpiando tablas...');
+  await db.delete(solicitudRequisitos);
   await db.delete(solicitudes);
+  await db.delete(requisitosCatalogo);
+  await db.delete(passwordResetTokens);
   await db.delete(contratoHistorial);
   await db.delete(pagos);
   await db.delete(alertas);
@@ -139,6 +143,15 @@ async function seed() {
     { tipo: 'contrato', mensaje: 'Contrato #2 vence en 30 días', detalle: 'Vence el 15/03/2026', leido: false },
     { tipo: 'contrato', mensaje: 'Contrato #3 vence en 30 días', detalle: 'Vence el 01/06/2026', leido: false },
     { tipo: 'propiedad', mensaje: 'Casa Familiar — disponible para alquilar', detalle: 'Desde enero 2026', leido: true },
+  ]);
+
+  console.log('📋 Cargando catálogo base de requisitos...');
+  await db.insert(requisitosCatalogo).values([
+    { tipo: 'pago', descripcion: 'Reserva', montoCentavos: centavos(50000) },
+    { tipo: 'pago', descripcion: 'Primer mes', montoCentavos: centavos(300000) },
+    { tipo: 'documento', descripcion: 'DNI' },
+    { tipo: 'documento', descripcion: 'Recibo de sueldo' },
+    { tipo: 'documento', descripcion: 'Garantía' },
   ]);
 
   console.log('📩 Cargando solicitudes...');
