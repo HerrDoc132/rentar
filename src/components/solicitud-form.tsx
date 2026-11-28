@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 export function SolicitudForm({ propiedadId }: { propiedadId: number }) {
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
+  const [dni, setDni] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -23,11 +24,12 @@ export function SolicitudForm({ propiedadId }: { propiedadId: number }) {
           propiedadId,
           visitanteNombre: nombre || null,
           visitanteEmail: email || null,
+          visitanteDni: dni || null,
         }),
       });
       const data = await res.json();
       setMensaje(res.ok ? '¡Listo! Te vamos a contactar pronto.' : (data.error ?? 'No se pudo enviar.'));
-      if (res.ok) { setNombre(''); setEmail(''); }
+      if (res.ok) { setNombre(''); setEmail(''); setDni(''); }
     } catch {
       setMensaje('No se pudo conectar con el servidor.');
     } finally {
@@ -47,6 +49,11 @@ export function SolicitudForm({ propiedadId }: { propiedadId: number }) {
         <Label htmlFor="solicitud-email">Email (opcional)</Label>
         <Input id="solicitud-email" type="email" placeholder="tu@email.com" value={email}
           onChange={(e) => setEmail(e.target.value)} />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="solicitud-dni">DNI (opcional, se usa al aprobar)</Label>
+        <Input id="solicitud-dni" placeholder="12345678" value={dni}
+          onChange={(e) => setDni(e.target.value)} />
       </div>
       {mensaje && <p className="text-sm text-verde">{mensaje}</p>}
       <Button type="submit" disabled={loading} className="w-full">

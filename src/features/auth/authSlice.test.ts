@@ -2,7 +2,9 @@ import { configureStore } from '@reduxjs/toolkit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UsuarioPublico } from '@/db/schema';
 import { respuesta, respuestaError } from '@/test/helpers';
-import authReducer, { limpiarError, login, logout, me, registro } from './authSlice';
+import authReducer, {
+  limpiarError, login, logout, me, recuperarPassword, registro, restablecerPassword,
+} from './authSlice';
 
 const usuario: UsuarioPublico = {
   id: 1,
@@ -188,6 +190,66 @@ describe('authSlice', () => {
     store.dispatch(limpiarError());
 
     expect(store.getState().auth.error).toBeNull();
+    expect(store.getState().auth.usuario).toBeNull();
+  });
+
+  it('recuperarPassword muestra siempre el mismo mensaje sin guardar el email en el estado', async () => {
+    const mensaje = 'Si la cuenta existe, enviamos un link para recuperar la contraseña.';
+    fetchMock.mockResolvedValueOnce(respuesta({ ok: true, mensaje }));
+    const store = crearStore();
+
+    await store.dispatch(recuperarPassword('ana@test.com'));
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/recuperar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'ana@test.com' }),
+    });
+    expect(store.getState().auth).toEqual({
+      usuario: null,
+      loading: false,
+      error: null,
+      initialized: false,
+    });
+    expect(JSON.stringify(store.getState())).not.toContain('ana@test.com');
+  });
+
+  it('recuperarPassword propaga un error del servidor', async () => {
+    fetchMock.mockResolvedValueOnce(respuestaError('Email inválido.', 400));
+    const store = crearStore();
+
+    await store.dispatch(recuperarPassword('malo'));
+
+    expect(store.getState().auth.error).toBe('Email inválido.');
+  });
+
+  it('restablecerPassword guarda el usuario devuelto por la nueva sesión', async () => {
+    fetchMock.mockResolvedValueOnce(respuesta({ usuario }));
+    const store = crearStore();
+
+    await store.dispatch(restablecerPassword({ token: 'token-crudo', password: 'nueva-clave' }));
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/restablecer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: 'token-crudo', password: 'nueva-clave' }),
+    });
+    expect(store.getState().auth).toEqual({
+      usuario,
+      loading: false,
+      error: null,
+      initialized: true,
+    });
+    expect(JSON.stringify(store.getState())).not.toContain('nueva-clave');
+  });
+
+  it('restablecerPassword propaga un token vencido', async () => {
+    fetchMock.mockResolvedValueOnce(respuestaError('El link no es válido o venció.', 400));
+    const store = crearStore();
+
+    await store.dispatch(restablecerPassword({ token: 'vencido', password: 'nueva-clave' }));
+
+    expect(store.getState().auth.error).toBe('El link no es válido o venció.');
     expect(store.getState().auth.usuario).toBeNull();
   });
 });

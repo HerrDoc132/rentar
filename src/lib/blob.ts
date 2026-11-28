@@ -29,3 +29,13 @@ export async function borrarImagen(url: string | null | undefined): Promise<void
     // Si ya no existe, se ignora.
   }
 }
+
+/** Sube un papel de una solicitud a Vercel Blob (plan FREE) y devuelve su URL pública. */
+export async function subirArchivo(nombre: string, archivo: Blob): Promise<string> {
+  const { url } = await put(nombre, archivo, {
+    access: 'public',
+    addRandomSuffix: true,
+    contentType: archivo.type || undefined,
+  });
+  return url;
+}

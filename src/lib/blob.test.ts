@@ -7,7 +7,7 @@ vi.mock('next/server', () => ({
   NextResponse: { json: vi.fn((body: unknown) => body) },
 }));
 
-import { borrarImagen, subirImagen } from './blob';
+import { borrarImagen, subirArchivo, subirImagen } from './blob';
 
 function archivo(tipo: string, bytes = 10): File {
   return new File([new Uint8Array(bytes)], 'foto', { type: tipo });
@@ -75,5 +75,24 @@ describe('borrarImagen', () => {
   it('ignora errores si la imagen ya no existe', async () => {
     m.del.mockRejectedValueOnce(new Error('404'));
     await expect(borrarImagen('https://blob.vercel-storage.com/prop_1.png')).resolves.toBeUndefined();
+  });
+});
+
+describe('subirArchivo', () => {
+  beforeEach(() => {
+    m.put.mockReset();
+    m.put.mockResolvedValue({ url: 'https://blob.vercel-storage.com/requisito.pdf' });
+  });
+
+  it('sube el papel con el nombre del servidor, sufijo aleatorio y acceso público', async () => {
+    const contenido = archivo('application/pdf');
+
+    expect(await subirArchivo('solicitudes/7/requisito-2.pdf', contenido))
+      .toBe('https://blob.vercel-storage.com/requisito.pdf');
+
+    const [nombre, archivoSubido, opciones] = m.put.mock.calls[0];
+    expect(nombre).toBe('solicitudes/7/requisito-2.pdf');
+    expect(archivoSubido).toBe(contenido);
+    expect(opciones).toEqual({ access: 'public', addRandomSuffix: true, contentType: 'application/pdf' });
   });
 });

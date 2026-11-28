@@ -11,6 +11,7 @@ export default async function SolicitudesPage() {
   const filas = await listar();
   const iniciales: SolicitudItem[] = filas.map(({ solicitud, propiedadNombre }) => ({
     ...solicitud,
+    aprobadaEn: solicitud.aprobadaEn?.toISOString() ?? null,
     creadoEn: solicitud.creadoEn?.toISOString() ?? null,
     creadoEnTexto: formatearFechaHora(solicitud.creadoEn),
     propiedadNombre,

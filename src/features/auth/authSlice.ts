@@ -112,6 +112,72 @@ export const me = createAsyncThunk<UsuarioPublico | null, void, { rejectValue: s
   },
 );
 
+interface DatosRestablecer {
+  token: string;
+  password: string;
+}
+
+/** El mensaje de éxito es uniforme: el estado no guarda el email solicitado. */
+export const recuperarPassword = createAsyncThunk<string, string, { rejectValue: string }>(
+  'auth/recuperar',
+  async (email, { rejectWithValue }) => {
+    try {
+      const res = await fetch('/api/auth/recuperar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      if (!res.ok) {
+        return rejectWithValue(await leerError(res, 'No se pudo enviar el link.'));
+      }
+      const data = (await res.json()) as { mensaje?: string };
+      return data.mensaje ?? 'Si la cuenta existe, enviamos un link para recuperar la contraseña.';
+    } catch {
+      return rejectWithValue('No se pudo conectar con el servidor.');
+    }
+  },
+);
+
+export const restablecerPassword = createAsyncThunk<UsuarioPublico, DatosRestablecer, { rejectValue: string }>(
+  'auth/restablecer',
+  async (datos, { rejectWithValue }) => {
+    try {
+      const res = await fetch('/api/auth/restablecer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(datos),
+      });
+      if (!res.ok) {
+        return rejectWithValue(await leerError(res, 'El link no es válido o venció.'));
+      }
+      const data = (await res.json()) as RespuestaAuth;
+      return data.usuario;
+    } catch {
+      return rejectWithValue('No se pudo conectar con el servidor.');
+    }
+  },
+);
+
+export const cambiarPasswordTemporal = createAsyncThunk<UsuarioPublico, DatosRestablecer, { rejectValue: string }>(
+  'auth/cambiarPasswordTemporal',
+  async (datos, { rejectWithValue }) => {
+    try {
+      const res = await fetch('/api/auth/cambiar-contraseña', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(datos),
+      });
+      if (!res.ok) {
+        return rejectWithValue(await leerError(res, 'No se pudo cambiar la contraseña.'));
+      }
+      const data = (await res.json()) as RespuestaAuth;
+      return data.usuario;
+    } catch {
+      return rejectWithValue('No se pudo conectar con el servidor.');
+    }
+  },
+);
+
 const authSlice = createSlice({
   name: 'auth',
   initialState,
@@ -174,6 +240,43 @@ const authSlice = createSlice({
         state.loading = false;
         state.initialized = true;
         state.error = action.payload ?? 'No se pudo verificar la sesión.';
+      })
+      .addCase(recuperarPassword.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(recuperarPassword.fulfilled, (state) => {
+        state.loading = false;
+      })
+      .addCase(recuperarPassword.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload ?? 'No se pudo enviar el link.';
+      })
+      .addCase(restablecerPassword.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(restablecerPassword.fulfilled, (state, action) => {
+        state.loading = false;
+        state.usuario = action.payload;
+        state.initialized = true;
+      })
+      .addCase(restablecerPassword.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload ?? 'El link no es válido o venció.';
+      })
+      .addCase(cambiarPasswordTemporal.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(cambiarPasswordTemporal.fulfilled, (state, action) => {
+        state.loading = false;
+        state.usuario = action.payload;
+        state.initialized = true;
+      })
+      .addCase(cambiarPasswordTemporal.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload ?? 'No se pudo cambiar la contraseña.';
       });
   },
 });

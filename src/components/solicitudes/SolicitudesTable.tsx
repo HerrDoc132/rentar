@@ -1,22 +1,35 @@
 'use client';
 
 import { useState } from 'react';
-import { useAppDispatch } from '@/hooks/redux';
+import { useAppDispatch, useAppSelector } from '@/hooks/redux';
 import {
-  actualizarEstado, listar, limpiarError,
-  type SolicitudItem,
+  actualizarEstado, cargarRequisitos, listar, limpiarError,
+  type RequisitoItem, type SolicitudItem,
 } from '@/features/solicitudes/solicitudesSlice';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
+import { RequisitosModal } from './RequisitosModal';
 
 const ESTADOS = ['nueva', 'contactado', 'cerrada'] as const;
 
 export function SolicitudesTable({ iniciales }: { iniciales: SolicitudItem[] }) {
   const dispatch = useAppDispatch();
+  const requisitos = useAppSelector((state): RequisitoItem[] => state.solicitudes.requisitos);
   const [filas, setFilas] = useState(iniciales);
   const [guardando, setGuardando] = useState<number | null>(null);
+  const [seleccionada, setSeleccionada] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  function abrirRequisitos(id: number) {
+    setSeleccionada(id);
+    dispatch(limpiarError());
+    void dispatch(cargarRequisitos(id)).unwrap().catch(() => undefined);
+  }
+
+  async function recargar() {
+    setFilas(await dispatch(listar()).unwrap());
+  }
 
   async function cambiarEstado(id: number, estado: (typeof ESTADOS)[number]) {
     setGuardando(id);
@@ -24,7 +37,7 @@ export function SolicitudesTable({ iniciales }: { iniciales: SolicitudItem[] }) 
     dispatch(limpiarError());
     try {
       await dispatch(actualizarEstado({ id, estado })).unwrap();
-      setFilas(await dispatch(listar()).unwrap());
+      await recargar();
     } catch (e) {
       setError(String(e));
     } finally {
@@ -42,7 +55,7 @@ export function SolicitudesTable({ iniciales }: { iniciales: SolicitudItem[] }) 
           <thead>
             <tr>
               <th>#</th><th>Propiedad</th><th>Visitante</th><th>Email</th>
-              <th>Estado</th><th>Fecha</th>
+              <th>Estado</th><th>Fecha</th><th>Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -73,14 +86,36 @@ export function SolicitudesTable({ iniciales }: { iniciales: SolicitudItem[] }) 
                   )}
                 </td>
                 <td suppressHydrationWarning>{s.creadoEnTexto}</td>
+                <td>
+                  <button
+                    type="button"
+                    aria-label={`Requisitos de la solicitud ${s.id}`}
+                    className="text-sm font-medium text-verde hover:underline"
+                    onClick={() => abrirRequisitos(s.id)}
+                  >
+                    Requisitos
+                  </button>
+                </td>
               </tr>
             ))}
             {filas.length === 0 && (
-              <tr><td colSpan={6} className="py-6 text-center text-slate-500">Sin solicitudes.</td></tr>
+              <tr><td colSpan={7} className="py-6 text-center text-slate-500">Sin solicitudes.</td></tr>
             )}
           </tbody>
         </table>
       </div>
+
+      {filas.filter((s) => s.id === seleccionada).map((s) => (
+        <RequisitosModal
+          key={s.id}
+          solicitud={s}
+          requisitos={requisitos}
+          open={seleccionada === s.id}
+          onOpenChange={(abierto) => { if (!abierto) setSeleccionada(null); }}
+          trigger={false}
+          onActualizado={() => void recargar().catch(() => undefined)}
+        />
+      ))}
     </>
   );
 }

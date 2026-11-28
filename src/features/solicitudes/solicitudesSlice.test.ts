@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatearFechaHora } from '@/lib/fechas';
 import { respuesta, respuestaError } from '@/test/helpers';
 import solicitudesReducer, {
-  actualizarEstado, aprobar, crear, limpiarError, listar, verificarRequisito,
+  actualizarEstado, aprobar, borrarRequisito, cargarRequisitos, crear, crearRequisito,
+  limpiarError, listar, subirDocumento, verificarRequisito,
 } from './solicitudesSlice';
 
 /** Objeto plano tal como lo devuelve GET /api/solicitudes (regresión PR #5). */
@@ -69,6 +70,7 @@ describe('solicitudesSlice', () => {
 
     expect(store.getState().solicitudes).toEqual({
       solicitudes: [],
+      requisitos: [],
       loading: false,
       error: 'No hay permisos.',
     });
@@ -199,5 +201,65 @@ describe('solicitudesSlice', () => {
     store.dispatch(limpiarError());
 
     expect(store.getState().solicitudes.error).toBeNull();
+  });
+
+  it('cargarRequisitos consume la lista y acepta lista vacía', async () => {
+    const requisito = {
+      id: 1, solicitudId: 7, tipo: 'pago' as const, descripcion: 'Reserva',
+      verificado: true, montoCentavos: 100, blobUrl: null,
+      verificadoPor: 'admin@test.com', verificadoEn: null, creadoEn: null,
+    };
+    fetchMock.mockResolvedValueOnce(respuesta({ requisitos: [requisito] }));
+    const store = crearStore();
+
+    await store.dispatch(cargarRequisitos(7));
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/solicitudes/7/requisitos', { cache: 'no-store' });
+    expect(store.getState().solicitudes.requisitos).toEqual([requisito]);
+
+    fetchMock.mockResolvedValueOnce(respuesta({ requisitos: [] }));
+    await store.dispatch(cargarRequisitos(8));
+    expect(store.getState().solicitudes.requisitos).toEqual([]);
+  });
+
+  it('cargarRequisitos propaga el error del servidor', async () => {
+    fetchMock.mockResolvedValueOnce(respuestaError('Sin permisos.', 403));
+    const store = crearStore();
+
+    await store.dispatch(cargarRequisitos(7));
+
+    expect(store.getState().solicitudes.error).toBe('Sin permisos.');
+  });
+
+  it('crearRequisito y borrarRequisito usan los endpoints correctos', async () => {
+    fetchMock.mockResolvedValueOnce(respuesta({ id: 12 }));
+    const store = crearStore();
+    const dto = { tipo: 'documento' as const, descripcion: 'DNI', montoCentavos: null };
+
+    await expect(store.dispatch(crearRequisito({ id: 7, dto })).unwrap()).resolves.toBe(12);
+    expect(fetchMock).toHaveBeenCalledWith('/api/solicitudes/7/requisitos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dto),
+    });
+
+    fetchMock.mockResolvedValueOnce(respuesta({ ok: true }));
+    await store.dispatch(borrarRequisito({ id: 7, requisitoId: 12 }));
+    expect(fetchMock).toHaveBeenCalledWith('/api/solicitudes/7/requisitos/12', { method: 'DELETE' });
+  });
+
+  it('subirDocumento envía FormData sin guardar el archivo en Redux', async () => {
+    fetchMock.mockResolvedValueOnce(respuesta({ blobUrl: 'https://blob.test/x.pdf' }));
+    const store = crearStore();
+    const archivo = new File(['x'], 'dni.pdf', { type: 'application/pdf' });
+
+    await expect(store.dispatch(subirDocumento({ id: 7, requisitoId: 2, archivo })).unwrap())
+      .resolves.toBe('https://blob.test/x.pdf');
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/solicitudes/7/requisitos/2/archivo');
+    expect(init.method).toBe('POST');
+    expect((init.body as FormData).get('archivo')).toBe(archivo);
+    expect(JSON.stringify(store.getState())).not.toContain('dni.pdf');
   });
 });

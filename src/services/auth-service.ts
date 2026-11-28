@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
-import { eq } from 'drizzle-orm';
+import { and, eq, gt, isNull } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { usuarios, type UsuarioPublico } from '@/db/schema';
+import { passwordResetTokens, usuarios, type UsuarioPublico } from '@/db/schema';
 import { registrarAuditoria } from '@/lib/auditoria';
 import { crearSesion, datosPublicos } from '@/lib/auth';
 import { badRequest, conflict, notFound, unauthorized } from '@/lib/errores';
@@ -50,6 +50,23 @@ export async function login(dto: {
   if (!usuario) throw notFound('No encontramos una cuenta con ese email.');
   if (!usuario.activo) {
     throw unauthorized('Esta cuenta está desactivada. Contactá al administrador.');
+  }
+
+  // Una cuenta creada al aprobar una solicitud debe cambiar la contraseña temporal primero.
+  const activacion = await db
+    .select({ id: passwordResetTokens.id })
+    .from(passwordResetTokens)
+    .where(
+      and(
+        eq(passwordResetTokens.usuarioId, usuario.id),
+        eq(passwordResetTokens.tipo, 'activacion'),
+        gt(passwordResetTokens.expiraEn, new Date()),
+        isNull(passwordResetTokens.usadoEn),
+      ),
+    )
+    .limit(1);
+  if (activacion.length) {
+    throw unauthorized('Debés cambiar tu contraseña temporal antes de ingresar.');
   }
 
   const passwordOk = await bcrypt.compare(dto.password, usuario.passwordHash);

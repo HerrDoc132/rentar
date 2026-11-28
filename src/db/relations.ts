@@ -1,7 +1,8 @@
 import { relations } from 'drizzle-orm';
 import {
   alertas, auditoria, contratoHistorial, contratos, inquilinos,
-  pagos, propietarios, propiedades, sesiones, solicitudes, usuarios,
+  pagos, propietarios, propiedades, requisitosCatalogo, sesiones,
+  solicitudRequisitos, solicitudes, usuarios,
 } from './schema';
 
 export const propietariosRelations = relations(propietarios, ({ many }) => ({
@@ -82,4 +83,19 @@ export const solicitudesRelations = relations(solicitudes, ({ one }) => ({
     fields: [solicitudes.usuarioId],
     references: [usuarios.id],
   }),
+}));
+
+export const solicitudRequisitosRelations = relations(solicitudRequisitos, ({ one }) => ({
+  solicitud: one(solicitudes, {
+    fields: [solicitudRequisitos.solicitudId],
+    references: [solicitudes.id],
+  }),
+  catalogo: one(requisitosCatalogo, {
+    fields: [solicitudRequisitos.catalogoId],
+    references: [requisitosCatalogo.id],
+  }),
+}));
+
+export const requisitosCatalogoRelations = relations(requisitosCatalogo, ({ many }) => ({
+  requisitos: many(solicitudRequisitos),
 }));
