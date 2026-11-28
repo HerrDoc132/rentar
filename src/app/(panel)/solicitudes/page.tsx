@@ -1,5 +1,6 @@
 import { requerirPagina } from '@/lib/pagina';
 import { listar } from '@/services/solicitudes-service';
+import { formatearFechaHora } from '@/lib/fechas';
 import { SolicitudesTable } from '@/components/solicitudes/SolicitudesTable';
 import type { SolicitudItem } from '@/features/solicitudes/solicitudesSlice';
 
@@ -11,6 +12,7 @@ export default async function SolicitudesPage() {
   const iniciales: SolicitudItem[] = filas.map(({ solicitud, propiedadNombre }) => ({
     ...solicitud,
     creadoEn: solicitud.creadoEn?.toISOString() ?? null,
+    creadoEnTexto: formatearFechaHora(solicitud.creadoEn),
     propiedadNombre,
   }));
 

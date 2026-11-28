@@ -72,7 +72,7 @@ export function SolicitudesTable({ iniciales }: { iniciales: SolicitudItem[] }) 
                     </Select>
                   )}
                 </td>
-                <td>{s.creadoEn ? new Date(s.creadoEn).toLocaleString('es-AR') : '—'}</td>
+                <td suppressHydrationWarning>{s.creadoEnTexto}</td>
               </tr>
             ))}
             {filas.length === 0 && (
