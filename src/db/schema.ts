@@ -52,6 +52,18 @@ export const sesiones = sqliteTable('sesiones', {
   expiraEn: integer('expira_en', { mode: 'timestamp' }).notNull(),
 });
 
+// ── PASSWORD_RESET_TOKENS ────────────────────────────────────
+// Solo se guarda el hash SHA-256 del token enviado por correo (1 hora de vigencia).
+export const passwordResetTokens = sqliteTable('password_reset_tokens', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  usuarioId: integer('usuario_id').notNull()
+    .references(() => usuarios.id, { onDelete: 'cascade' }),
+  tokenHash: text('token_hash').notNull(),
+  creadoEn: timestamp('creado_en'),
+  expiraEn: integer('expira_en', { mode: 'timestamp' }).notNull(),
+  usadoEn: integer('usado_en', { mode: 'timestamp' }),
+}, (t) => [uniqueIndex('password_reset_tokens_hash_unique').on(t.tokenHash)]);
+
 // ── PROPIEDADES ──────────────────────────────────────────────
 export const propiedades = sqliteTable('propiedades', {
   id: integer('id').primaryKey({ autoIncrement: true }),

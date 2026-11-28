@@ -53,6 +53,11 @@ export function LoginForm() {
             required
             autoComplete="current-password"
           />
+          <div className="text-right">
+            <Link href="/recuperar-contraseña" className="text-xs font-medium text-verde hover:underline">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
         </div>
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <Button type="submit" disabled={loading} className="w-full">
