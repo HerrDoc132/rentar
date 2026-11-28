@@ -101,13 +101,16 @@ export async function obtenerUsuarioOpcional(): Promise<UsuarioPublico | null> {
       rol: usuarios.rol,
       propietarioId: usuarios.propietarioId,
       inquilinoId: usuarios.inquilinoId,
+      activo: usuarios.activo,
     })
     .from(sesiones)
     .innerJoin(usuarios, eq(sesiones.usuarioId, usuarios.id))
     .where(and(eq(sesiones.token, token), gt(sesiones.expiraEn, new Date())))
     .limit(1);
 
-  return filas.length ? datosPublicos(filas[0]) : null;
+  // Las cuentas desactivadas no pueden acceder al panel aunque la sesión siga vigente.
+  if (!filas.length || !filas[0].activo) return null;
+  return datosPublicos(filas[0]);
 }
 
 export function requireAdmin(usuario: UsuarioPublico): void {

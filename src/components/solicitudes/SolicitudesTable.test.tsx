@@ -33,6 +33,7 @@ describe('SolicitudesTable', () => {
     expect(screen.getByText('juan@test.com')).toBeInTheDocument();
     expect(screen.getByText(inicial.creadoEnTexto)).toBeInTheDocument();
     expect(screen.getByLabelText('Estado de la solicitud 7')).toHaveValue('nueva');
+    expect(screen.queryByRole('option', { name: 'aprobada' })).not.toBeInTheDocument();
   });
 
   it('conserva todas las columnas al cambiar el estado (regresión PR #5)', async () => {

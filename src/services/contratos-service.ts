@@ -56,8 +56,16 @@ export async function crear(
   },
   adminNombre: string,
 ) {
-  if (!dto.propiedadId || !dto.inquilinoId || !dto.fechaInicio || !dto.fechaFin || !dto.monto) {
+  if (!dto.propiedadId || !dto.inquilinoId || !dto.fechaInicio || !dto.fechaFin
+    || dto.monto === undefined || dto.monto === null || dto.monto === '') {
     throw badRequest('Todos los campos son obligatorios.');
+  }
+  const monto = Number(dto.monto);
+  if (!Number.isFinite(monto) || monto <= 0) {
+    throw badRequest('El monto tiene que ser mayor a cero.');
+  }
+  if (new Date(dto.fechaFin).getTime() <= new Date(dto.fechaInicio).getTime()) {
+    throw badRequest('La fecha de fin tiene que ser posterior a la de inicio.');
   }
   const [prop] = await db.select().from(propiedades).where(eq(propiedades.id, dto.propiedadId)).limit(1);
   if (prop?.estado === 'ocupada') throw conflict('Esa propiedad ya está ocupada.');
@@ -67,7 +75,7 @@ export async function crear(
     inquilinoId: dto.inquilinoId,
     fechaInicio: dto.fechaInicio,
     fechaFin: dto.fechaFin,
-    montoCentavos: aCentavos(dto.monto),
+    montoCentavos: aCentavos(monto),
     estado: 'activo',
   }).returning();
 
@@ -75,7 +83,7 @@ export async function crear(
   await registrarAuditoria(adminNombre, `Creó el contrato #${nuevo.id}`);
   await registrarHistorialContrato(
     nuevo.id, 'creación', null,
-    `Contrato creado del ${dto.fechaInicio} al ${dto.fechaFin} por $${dto.monto}`,
+    `Contrato creado del ${dto.fechaInicio} al ${dto.fechaFin} por $${monto}`,
     adminNombre,
   );
   return nuevo;
