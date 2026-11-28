@@ -1,4 +1,5 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { formatearFechaHora } from '@/lib/fechas';
 
 export type EstadoSolicitudUI = 'nueva' | 'contactado' | 'cerrada' | 'aprobada';
 
@@ -15,10 +16,8 @@ export interface SolicitudItem {
   propiedadNombre: string;
 }
 
-interface FilaSolicitud {
-  solicitud: SolicitudItem;
-  propiedadNombre: string;
-}
+/** El endpoint GET ya devuelve las filas planas (solicitud + propiedadNombre). */
+type FilaApi = Omit<SolicitudItem, 'creadoEnTexto'>;
 
 interface SolicitudesState {
   solicitudes: SolicitudItem[];
@@ -47,8 +46,11 @@ export const listar = createAsyncThunk<SolicitudItem[], void, { rejectValue: str
     try {
       const res = await fetch('/api/solicitudes', { cache: 'no-store' });
       if (!res.ok) return rejectWithValue(await leerError(res, 'No se pudieron cargar las solicitudes.'));
-      const data = (await res.json()) as { solicitudes: FilaSolicitud[] };
-      return data.solicitudes.map(({ solicitud, propiedadNombre }) => ({ ...solicitud, propiedadNombre }));
+      const data = (await res.json()) as { solicitudes: FilaApi[] };
+      return data.solicitudes.map((s) => ({
+        ...s,
+        creadoEnTexto: formatearFechaHora(s.creadoEn),
+      }));
     } catch {
       return rejectWithValue('No se pudo conectar con el servidor.');
     }
