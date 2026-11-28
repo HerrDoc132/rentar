@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { Provider } from 'react-redux';
 import authReducer from '@/features/auth/authSlice';
 import contratosReducer from '@/features/contratos/contratosSlice';
+import propiedadesReducer from '@/features/propiedades/propiedadesSlice';
 import solicitudesReducer from '@/features/solicitudes/solicitudesSlice';
 
 /** Store real con los mismos reducers que la app; sin Turso ni secretos. */
@@ -13,6 +14,7 @@ export function crearStore() {
       auth: authReducer,
       solicitudes: solicitudesReducer,
       contratos: contratosReducer,
+      propiedades: propiedadesReducer,
     },
   });
 }

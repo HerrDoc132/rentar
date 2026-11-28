@@ -23,6 +23,13 @@ export default defineConfig({
         'src/components/contratos/ContratosTable.tsx',
         'src/components/contratos/ActualizarMontoModal.tsx',
         'src/components/contratos/ContratoHistorialModal.tsx',
+        'src/components/propiedades/CatalogoPropiedades.tsx',
+        'src/components/propiedades/FiltrosPropiedades.tsx',
+        'src/components/propiedades/Paginador.tsx',
+        'src/components/propiedades/PropiedadCard.tsx',
+        'src/components/propiedades/PropiedadForm.tsx',
+        'src/components/propiedades/PropiedadesGrid.tsx',
+        'src/components/propiedades/PropiedadesPanel.tsx',
       ],
       thresholds: {
         lines: 60,
