@@ -30,6 +30,8 @@ export default defineConfig({
         'src/components/propiedades/PropiedadForm.tsx',
         'src/components/propiedades/PropiedadesGrid.tsx',
         'src/components/propiedades/PropiedadesPanel.tsx',
+        'src/components/propietarios/PropietarioForm.tsx',
+        'src/components/propietarios/PropietariosTable.tsx',
       ],
       thresholds: {
         lines: 60,
