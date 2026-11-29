@@ -9,7 +9,10 @@ const RUTAS_PROTEGIDAS = [
 /** Chequeo rápido de cookie; la validación real contra la DB está en requerirPagina(). */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const protegida = RUTAS_PROTEGIDAS.some((r) => pathname === r || pathname.startsWith(r + '/'));
+  // El detalle de una propiedad es público; el panel (/propiedades) sigue protegido.
+  const detallePublico = /^\/propiedades\/\d+\/?$/.test(pathname);
+  const protegida = !detallePublico
+    && RUTAS_PROTEGIDAS.some((r) => pathname === r || pathname.startsWith(r + '/'));
   if (protegida && !request.cookies.get('rentar_sesion')) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';

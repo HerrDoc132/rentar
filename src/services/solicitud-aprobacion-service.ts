@@ -147,6 +147,38 @@ export async function aprobarSolicitud(
   const aprobadaEn = new Date();
 
   if (existente) {
+    let inquilinoId = existente.inquilinoId ?? null;
+
+    // Un usuario pendiente necesita el rol y la vinculación para ver sus contratos y pagos.
+    // No se cambia el rol a cuentas ya privilegiadas (admin, propietario, vendedor).
+    if (existente.rol === 'pendiente' || (existente.rol === 'inquilino' && !inquilinoId)) {
+      if (!inquilinoId) {
+        const [previo] = await db.select({ id: inquilinos.id })
+          .from(inquilinos)
+          .where(eq(inquilinos.email, email))
+          .limit(1);
+        inquilinoId = previo?.id ?? null;
+      }
+
+      if (!inquilinoId) {
+        const dni = (solicitud.visitanteDni ?? '').trim();
+        if (!dni) throw badRequest('La solicitud no tiene DNI de visitante.');
+        const nombre = (solicitud.visitanteNombre ?? '').trim() || email.split('@')[0];
+        const [nuevo] = await db.insert(inquilinos).values({
+          dni,
+          nombre,
+          telefono: null,
+          email,
+          estado: 'activo',
+        }).returning({ id: inquilinos.id });
+        inquilinoId = nuevo.id;
+      }
+
+      await db.update(usuarios)
+        .set({ rol: 'inquilino', inquilinoId })
+        .where(eq(usuarios.id, existente.id));
+    }
+
     await db.update(solicitudes)
       .set({
         estado: 'aprobada',
@@ -156,7 +188,10 @@ export async function aprobarSolicitud(
         usuarioCreadoId: existente.id,
       })
       .where(eq(solicitudes.id, solicitudId));
-    await registrarAuditoria(aprobadoPor, `Aprobó la solicitud #${solicitudId} (usuario existente)`);
+    await registrarAuditoria(
+      aprobadoPor,
+      `Aprobó la solicitud #${solicitudId} (usuario existente)`,
+    );
     await enviarCorreo({
       para: email,
       asunto: 'Tu solicitud fue aprobada en RentAr',

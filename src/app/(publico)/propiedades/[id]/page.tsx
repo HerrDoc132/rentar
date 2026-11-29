@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getById } from '@/services/propiedades-service';
+import { obtenerUsuarioOpcional } from '@/lib/auth';
+import { getByIdPara } from '@/services/propiedades-service';
 import { fmtMoneda } from '@/lib/dinero';
 import { SolicitudForm } from '@/components/solicitud-form';
 
@@ -8,9 +9,10 @@ export const dynamic = 'force-dynamic';
 
 export default async function DetallePropiedad({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const usuario = await obtenerUsuarioOpcional();
   let propiedad;
   try {
-    propiedad = await getById(Number(id));
+    propiedad = await getByIdPara(Number(id), usuario);
   } catch {
     notFound();
   }

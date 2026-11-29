@@ -32,10 +32,29 @@ export async function actualizar(
     if (!ROLES.includes(dto.rol as (typeof ROLES)[number])) {
       throw badRequest('Rol inválido. Opciones: ' + ROLES.join(', '));
     }
+
+    // Los roles con vinculación no pueden quedar sin la entidad asociada:
+    // sin ese id los filtros por propietario/inquilino no mostrarían nada.
+    let propietarioId: number | null = null;
+    let inquilinoId: number | null = null;
+    if (dto.rol === 'propietario') {
+      const idPropietario = dto.propietarioId;
+      if (!idPropietario || idPropietario <= 0 || !Number.isInteger(idPropietario)) {
+        throw badRequest('Debe vincular un propietario para asignar el rol propietario.');
+      }
+      propietarioId = idPropietario;
+    } else if (dto.rol === 'inquilino') {
+      const idInquilino = dto.inquilinoId;
+      if (!idInquilino || idInquilino <= 0 || !Number.isInteger(idInquilino)) {
+        throw badRequest('Debe vincular un inquilino para asignar el rol inquilino.');
+      }
+      inquilinoId = idInquilino;
+    }
+
     await db.update(usuarios).set({
       rol: dto.rol as Rol,
-      propietarioId: dto.rol === 'propietario' ? (dto.propietarioId ?? null) : null,
-      inquilinoId: dto.rol === 'inquilino' ? (dto.inquilinoId ?? null) : null,
+      propietarioId,
+      inquilinoId,
     }).where(eq(usuarios.id, id));
     await registrarAuditoria(adminNombre, `Asignó el rol "${dto.rol}" a ${existe.nombre}`);
   }
