@@ -57,7 +57,7 @@ Guía paso a paso en `../../docs/guia-creacion-proyectos.md`. Resend Free: $0/me
 ## Estructura
 
 ```
-src/app/api/**        Route Handlers (50 endpoints)
+src/app/api/**        Route Handlers (51 endpoints)
 src/app/(publico)     Catálogo y detalle de propiedad
 src/app/(auth)        Login y registro
 src/app/(panel)       Dashboard y listados por rol

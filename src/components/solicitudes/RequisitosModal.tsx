@@ -8,6 +8,7 @@ import {
   type CatalogoItem, type RequisitoItem, type SolicitudItem,
 } from '@/features/solicitudes/solicitudesSlice';
 import { formatearFechaHora } from '@/lib/fechas';
+import { urlBlobServida } from '@/lib/blob-url';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -146,7 +147,7 @@ export function RequisitosModal({
                 </Label>
                 <span className="text-xs text-slate-500">{money(requisito.montoCentavos)}</span>
                 {requisito.blobUrl && (
-                  <a href={requisito.blobUrl} target="_blank" rel="noreferrer" className="text-xs text-verde underline">
+                  <a href={urlBlobServida(requisito.blobUrl)} target="_blank" rel="noreferrer" className="text-xs text-verde underline">
                     Ver papel
                   </a>
                 )}

@@ -43,14 +43,14 @@ describe('subirImagen', () => {
     });
   });
 
-  it('sube la imagen con nombre único y acceso público', async () => {
+  it('sube la imagen con nombre único y acceso privado', async () => {
     const url = await subirImagen(archivo('image/jpeg'));
 
     expect(url).toBe('https://blob.vercel-storage.com/prop_1.png');
     const [nombre, contenido, opciones] = m.put.mock.calls[0];
     expect(nombre).toMatch(/^prop_\d+_\d+\.jpg$/);
     expect(contenido).toBeInstanceOf(File);
-    expect(opciones).toEqual({ access: 'public' });
+    expect(opciones).toEqual({ access: 'private' });
   });
 });
 
@@ -84,7 +84,7 @@ describe('subirArchivo', () => {
     m.put.mockResolvedValue({ url: 'https://blob.vercel-storage.com/requisito.pdf' });
   });
 
-  it('sube el papel con el nombre del servidor, sufijo aleatorio y acceso público', async () => {
+  it('sube el papel con el nombre del servidor, sufijo aleatorio y acceso privado', async () => {
     const contenido = archivo('application/pdf');
 
     expect(await subirArchivo('solicitudes/7/requisito-2.pdf', contenido))
@@ -93,6 +93,6 @@ describe('subirArchivo', () => {
     const [nombre, archivoSubido, opciones] = m.put.mock.calls[0];
     expect(nombre).toBe('solicitudes/7/requisito-2.pdf');
     expect(archivoSubido).toBe(contenido);
-    expect(opciones).toEqual({ access: 'public', addRandomSuffix: true, contentType: 'application/pdf' });
+    expect(opciones).toEqual({ access: 'private', addRandomSuffix: true, contentType: 'application/pdf' });
   });
 });

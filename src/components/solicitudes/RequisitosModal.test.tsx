@@ -119,6 +119,21 @@ describe('RequisitosModal', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/solicitudes/7/aprobar', { method: 'POST' });
   });
 
+  it('muestra el papel privado por el endpoint autorizado', () => {
+    const conPapel: RequisitoItem = {
+      ...documento,
+      blobUrl: 'https://abc123.private.blob.vercel-storage.com/solicitudes/7/dni.pdf',
+    };
+    renderConStore(
+      <RequisitosModal solicitud={solicitud} requisitos={[pago, conPapel]} onActualizado={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Requisitos' }));
+
+    expect(screen.getByRole('link', { name: 'Ver papel' }))
+      .toHaveAttribute('href', '/api/blob?pathname=solicitudes%2F7%2Fdni.pdf');
+  });
+
   it('sube el papel a Blob con multipart/form-data', async () => {
     fetchMock.mockResolvedValueOnce(respuesta({ blobUrl: 'https://blob.test/dni.pdf' }));
     fetchMock.mockResolvedValueOnce(respuesta({ requisitos: [pago, documento] }));
