@@ -88,7 +88,7 @@ describe('vistas de alertas', () => {
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/alertas/leer-todas', { method: 'PATCH' }));
     await waitFor(() => expect(screen.queryByLabelText('Alertas nuevas')).not.toBeInTheDocument());
-    expect(screen.getByText('Leída')).toBeInTheDocument();
+    expect(screen.getAllByText('Leída')).toHaveLength(2);
   });
 
   it('muestra el error del servidor', async () => {

@@ -18,6 +18,7 @@ export default defineConfig({
         'src/features/**/*.{ts,tsx}',
         'src/lib/**/*.{ts,tsx}',
         'src/hooks/**/*.{ts,tsx}',
+        'src/components/alertas/*.tsx',
         'src/components/solicitudes/SolicitudesTable.tsx',
         'src/components/contratos/ContratoForm.tsx',
         'src/components/contratos/ContratosTable.tsx',
