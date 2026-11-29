@@ -63,6 +63,42 @@ describe('catálogo de requisitos', () => {
     ));
   });
 
+  it('muestra quién y cuándo verificó cada requisito', () => {
+    const requisitos = [{
+      id: 12,
+      solicitudId: 4,
+      tipo: 'pago' as const,
+      descripcion: 'Reserva',
+      montoCentavos: 50000,
+      blobUrl: null,
+      verificado: true,
+      verificadoPor: 'admin@gmail.com',
+      verificadoEn: '2026-11-29T00:00:00.000Z',
+      creadoEn: null,
+    }];
+
+    renderConStore(
+      <RequisitosModal solicitud={solicitud} requisitos={requisitos} open trigger={false} />,
+    );
+
+    expect(screen.getByText(/Verificado por admin@gmail.com el 29\/11\/2026/)).toBeInTheDocument();
+  });
+
+  it('muestra la fecha, el aprobador y el usuario creado en la tabla', () => {
+    const aprobada = {
+      ...solicitud,
+      estado: 'aprobada' as const,
+      aprobadaEn: '2026-11-29T00:00:00.000Z',
+      aprobadaPor: 'admin@gmail.com',
+      usuarioCreadoId: 42,
+    };
+
+    renderConStore(<SolicitudesTable iniciales={[aprobada]} />);
+
+    expect(screen.getByText(/Aprobada el 29\/11\/2026 por admin@gmail.com/)).toBeInTheDocument();
+    expect(screen.getByText(/Usuario creado: #42/)).toBeInTheDocument();
+  });
+
   it('agregar del catálogo conserva el monto del requisito', async () => {
     renderConStore(
       <RequisitosModal
