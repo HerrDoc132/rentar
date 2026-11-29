@@ -4,7 +4,7 @@ import { badRequest } from './errores';
 const MIME_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_BYTES = 5 * 1024 * 1024;
 
-/** Sube un archivo de FormData a Vercel Blob. Devuelve null si no hay archivo. */
+/** Sube una imagen de propiedad al store privado. Devuelve null si no hay archivo. */
 export async function subirImagen(archivo: FormDataEntryValue | null): Promise<string | null> {
   if (!archivo || !(archivo instanceof File) || archivo.size === 0) return null;
   if (!MIME_PERMITIDOS.includes(archivo.type)) {
@@ -16,7 +16,7 @@ export async function subirImagen(archivo: FormDataEntryValue | null): Promise<s
 
   const ext = archivo.type.split('/')[1].replace('jpeg', 'jpg');
   const nombre = `prop_${Date.now()}_${Math.round(Math.random() * 1e9)}.${ext}`;
-  const blob = await put(nombre, archivo, { access: 'public' });
+  const blob = await put(nombre, archivo, { access: 'private' });
   return blob.url;
 }
 
@@ -30,10 +30,10 @@ export async function borrarImagen(url: string | null | undefined): Promise<void
   }
 }
 
-/** Sube un papel de una solicitud a Vercel Blob (plan FREE) y devuelve su URL pública. */
+/** Sube un papel de una solicitud al store privado y devuelve su URL. */
 export async function subirArchivo(nombre: string, archivo: Blob): Promise<string> {
   const { url } = await put(nombre, archivo, {
-    access: 'public',
+    access: 'private',
     addRandomSuffix: true,
     contentType: archivo.type || undefined,
   });
