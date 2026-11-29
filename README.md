@@ -57,11 +57,11 @@ Guía paso a paso en `../../docs/guia-creacion-proyectos.md`. Resend Free: $0/me
 ## Estructura
 
 ```
-src/app/api/**        Route Handlers (29 endpoints)
+src/app/api/**        Route Handlers (50 endpoints)
 src/app/(publico)     Catálogo y detalle de propiedad
 src/app/(auth)        Login y registro
 src/app/(panel)       Dashboard y listados por rol
-src/db/schema.ts      11 tablas (fuente de verdad)
+src/db/schema.ts      14 tablas (fuente de verdad)
 src/services/         Reglas de negocio
 src/lib/              Auth, PDF, Blob, dinero, errores
 migrations/           SQL versionado (commitear)
