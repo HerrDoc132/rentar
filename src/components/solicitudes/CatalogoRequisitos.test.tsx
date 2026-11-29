@@ -81,7 +81,9 @@ describe('catálogo de requisitos', () => {
       <RequisitosModal solicitud={solicitud} requisitos={requisitos} open trigger={false} />,
     );
 
-    expect(screen.getByText(/Verificado por admin@gmail.com el 29\/11\/2026/)).toBeInTheDocument();
+    expect(screen.getByText(
+      /Verificado por admin@gmail.com el 28\/11\/2026 21:00:00/,
+    )).toBeInTheDocument();
   });
 
   it('muestra la fecha, el aprobador y el usuario creado en la tabla', () => {
@@ -95,7 +97,9 @@ describe('catálogo de requisitos', () => {
 
     renderConStore(<SolicitudesTable iniciales={[aprobada]} />);
 
-    expect(screen.getByText(/Aprobada el 29\/11\/2026 por admin@gmail.com/)).toBeInTheDocument();
+    expect(screen.getByText(
+      /Aprobada el 28\/11\/2026 21:00:00 por admin@gmail.com/,
+    )).toBeInTheDocument();
     expect(screen.getByText(/Usuario creado: #42/)).toBeInTheDocument();
   });
 

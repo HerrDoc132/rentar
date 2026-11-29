@@ -7,6 +7,7 @@ import {
   subirDocumento, verificarRequisito,
   type CatalogoItem, type RequisitoItem, type SolicitudItem,
 } from '@/features/solicitudes/solicitudesSlice';
+import { formatearFechaHora } from '@/lib/fechas';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -137,6 +138,11 @@ export function RequisitosModal({
                 <Label htmlFor={`requisito-${requisito.id}`} className="flex-1">
                   <span className="font-normal text-slate-500">{requisito.tipo}:</span>{' '}
                   <span>{requisito.descripcion}</span>
+                  {requisito.verificado && (
+                    <span className="block text-xs text-green-700">
+                      {`Verificado por ${requisito.verificadoPor ?? '—'} el ${formatearFechaHora(requisito.verificadoEn)}`}
+                    </span>
+                  )}
                 </Label>
                 <span className="text-xs text-slate-500">{money(requisito.montoCentavos)}</span>
                 {requisito.blobUrl && (

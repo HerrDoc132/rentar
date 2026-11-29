@@ -9,6 +9,7 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
+import { formatearFechaHora } from '@/lib/fechas';
 import { RequisitosModal } from './RequisitosModal';
 
 const ESTADOS = ['nueva', 'contactado', 'cerrada'] as const;
@@ -72,7 +73,15 @@ export function SolicitudesTable({ iniciales }: { iniciales: SolicitudItem[] }) 
                 <td>{s.visitanteEmail ?? '—'}</td>
                 <td>
                   {s.estado === 'aprobada' ? (
-                    <span className="badge bg-green-100 text-green-800">aprobada</span>
+                    <>
+                      <span className="badge bg-green-100 text-green-800">aprobada</span>
+                      <span className="mt-1 block text-xs text-slate-500">
+                        {`Aprobada el ${formatearFechaHora(s.aprobadaEn)} por ${s.aprobadaPor ?? '—'}`}
+                      </span>
+                      {s.usuarioCreadoId != null && (
+                        <span className="block text-xs text-slate-500">{`Usuario creado: #${s.usuarioCreadoId}`}</span>
+                      )}
+                    </>
                   ) : (
                     <Select
                       value={s.estado}
