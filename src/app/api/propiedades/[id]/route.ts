@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin, requireAuth } from '@/lib/auth';
+import { obtenerUsuarioOpcional, requireAdmin, requireAuth } from '@/lib/auth';
 import { borrarImagen, subirImagen } from '@/lib/blob';
 import { errorResponse } from '@/lib/errores';
 import * as service from '@/services/propiedades-service';
@@ -9,7 +9,8 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function GET(_request: Request, { params }: Ctx) {
   try {
     const { id } = await params;
-    return NextResponse.json({ propiedad: await service.getById(Number(id)) });
+    const usuario = await obtenerUsuarioOpcional();
+    return NextResponse.json({ propiedad: await service.getByIdPara(Number(id), usuario) });
   } catch (error) {
     return errorResponse(error);
   }
