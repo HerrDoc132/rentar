@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => {
   const insercion = {
-    values: vi.fn((_valores?: unknown) => ({ returning: vi.fn(async () => [{ id: 9 }]) })),
+    values: vi.fn((valores?: unknown) => {
+      void valores;
+      return { returning: vi.fn(async () => [{ id: 9 }]) };
+    }),
   };
   const actualizacion = { set: vi.fn(() => ({ where: vi.fn(async () => undefined) })) };
   return {
