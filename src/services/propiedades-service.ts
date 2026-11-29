@@ -138,6 +138,22 @@ export async function getByIdPublico(id: number) {
   return await buscarPorId(id, true);
 }
 
+/**
+ * Detalle de la página pública: el admin ve todo; propietario/vendedor sólo lo suyo;
+ * visitantes, inquilinos y pendientes sólo propiedades disponibles.
+ */
+export async function getByIdPara(id: number, usuario: UsuarioPublico | null) {
+  const rol = usuario?.rol;
+  if (usuario && (rol === 'admin' || rol === 'propietario' || rol === 'vendedor')) {
+    const propiedad = await getById(id);
+    if (rol !== 'admin' && propiedad.propietarioId !== usuario.propietarioId) {
+      throw notFound('Propiedad no encontrada.');
+    }
+    return propiedad;
+  }
+  return await getByIdPublico(id);
+}
+
 export interface DatosPropiedad {
   nombre: string;
   direccion: string;
