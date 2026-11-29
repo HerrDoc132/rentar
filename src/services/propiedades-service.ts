@@ -182,7 +182,7 @@ export async function crear(dto: DatosPropiedad, adminNombre: string) {
     banos: dto.banos ?? 1,
     garage: dto.garage ?? false,
     propietarioId: dto.propietarioId,
-    imagenSeed: dto.imagenSeed ?? `prop${Date.now()}`,
+    imagenSeed: dto.imagenSeed?.trim() || `prop${Date.now()}`,
     imagenUrl: dto.imagenUrl ?? null,
   }).returning();
 
