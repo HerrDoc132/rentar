@@ -11,6 +11,8 @@ import pagosReducer from '@/features/pagos/pagosSlice';
 import usuariosReducer from '@/features/usuarios/usuariosSlice';
 import solicitudesReducer from '@/features/solicitudes/solicitudesSlice';
 import alertasReducer from '@/features/alertas/alertasSlice';
+import dashboardReducer from '@/features/dashboard/dashboardSlice';
+import auditoriaReducer from '@/features/auditoria/auditoriaSlice';
 
 /** Store real con los mismos reducers que la app; sin Turso ni secretos. */
 export function crearStore() {
@@ -25,6 +27,8 @@ export function crearStore() {
       pagos: pagosReducer,
       usuarios: usuariosReducer,
       alertas: alertasReducer,
+      dashboard: dashboardReducer,
+      auditoria: auditoriaReducer,
     },
   });
 }

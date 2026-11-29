@@ -19,6 +19,8 @@ export default defineConfig({
         'src/lib/**/*.{ts,tsx}',
         'src/hooks/**/*.{ts,tsx}',
         'src/components/alertas/*.tsx',
+        'src/components/dashboard/*.tsx',
+        'src/components/auditoria/*.tsx',
         'src/components/solicitudes/SolicitudesTable.tsx',
         'src/components/contratos/ContratoForm.tsx',
         'src/components/contratos/ContratosTable.tsx',
