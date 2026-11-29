@@ -10,7 +10,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
     const u = await requireAuth(); requireAdmin(u);
     const { id } = await params;
     const { estado } = await request.json();
-    await service.actualizarEstado(idPositivo(id), estado);
+    await service.actualizarEstado(idPositivo(id), estado, u.nombre);
     return NextResponse.json({ ok: true });
   } catch (e) { return errorResponse(e); }
 }

@@ -87,6 +87,9 @@ export async function actualizar(
   return actualizado;
 }
 
-export async function eliminar(id: number) {
+export async function eliminar(id: number, adminNombre: string) {
+  const [anterior] = await db.select().from(usuarios).where(eq(usuarios.id, id)).limit(1);
+  if (!anterior) throw notFound('Usuario no encontrado.');
   await db.delete(usuarios).where(eq(usuarios.id, id));
+  await registrarAuditoria(adminNombre, `Eliminó al usuario "${anterior.nombre}"`);
 }

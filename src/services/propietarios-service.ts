@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { propiedades, propietarios } from '@/db/schema';
+import { registrarAuditoria } from '@/lib/auditoria';
 import { badRequest, conflict, notFound } from '@/lib/errores';
 
 export async function listar() {
@@ -20,7 +21,7 @@ export interface DatosPropietario {
   email?: string | null;
 }
 
-export async function crear(dto: DatosPropietario) {
+export async function crear(dto: DatosPropietario, adminNombre: string) {
   if (!dto.nombre?.trim() || !dto.dni?.trim()) {
     throw badRequest('Nombre y DNI son obligatorios.');
   }
@@ -31,13 +32,14 @@ export async function crear(dto: DatosPropietario) {
       telefono: dto.telefono || null,
       email: dto.email || null,
     }).returning();
+    await registrarAuditoria(adminNombre, `Registró al propietario "${nuevo.nombre}"`);
     return nuevo;
   } catch {
     throw conflict('Ya existe un propietario con ese DNI o email.');
   }
 }
 
-export async function actualizar(id: number, dto: DatosPropietario) {
+export async function actualizar(id: number, dto: DatosPropietario, adminNombre: string) {
   await getById(id);
   try {
     const [editado] = await db.update(propietarios).set({
@@ -46,15 +48,17 @@ export async function actualizar(id: number, dto: DatosPropietario) {
       telefono: dto.telefono ?? null,
       email: dto.email ?? null,
     }).where(eq(propietarios.id, id)).returning();
+    await registrarAuditoria(adminNombre, `Editó al propietario "${editado.nombre}"`);
     return editado;
   } catch {
     throw conflict('Ya existe un propietario con ese DNI o email.');
   }
 }
 
-export async function eliminar(id: number) {
-  await getById(id);
+export async function eliminar(id: number, adminNombre: string) {
+  const anterior = await getById(id);
   await db.delete(propietarios).where(eq(propietarios.id, id));
+  await registrarAuditoria(adminNombre, `Eliminó al propietario "${anterior.nombre}"`);
 }
 
 export async function getPropiedades(id: number) {

@@ -1,6 +1,7 @@
 import { desc, eq } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { propiedades, solicitudes, type EstadoSolicitud } from '@/db/schema';
+import { registrarAuditoria } from '@/lib/auditoria';
 import { badRequest, notFound } from '@/lib/errores';
 
 export async function listar() {
@@ -33,7 +34,7 @@ export async function crear(dto: {
   return nueva.id;
 }
 
-export async function actualizarEstado(id: number, estado: string) {
+export async function actualizarEstado(id: number, estado: string, adminNombre: string) {
   if (!['nueva', 'contactado', 'cerrada'].includes(estado)) {
     throw badRequest('Estado inválido.');
   }
@@ -42,4 +43,5 @@ export async function actualizarEstado(id: number, estado: string) {
     .where(eq(solicitudes.id, id))
     .returning({ id: solicitudes.id });
   if (actualizadas.length === 0) throw notFound('Solicitud no encontrada.');
+  await registrarAuditoria(adminNombre, `Cambió la solicitud #${id} a "${estado}"`);
 }

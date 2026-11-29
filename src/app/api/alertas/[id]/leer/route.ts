@@ -8,7 +8,7 @@ export async function PATCH(_r: Request, { params }: Ctx) {
   try {
     const u = await requireAuth(); requireAdmin(u);
     const { id } = await params;
-    await service.marcarLeida(Number(id));
+    await service.marcarLeida(Number(id), u.nombre);
     return NextResponse.json({ ok: true });
   } catch (e) { return errorResponse(e); }
 }

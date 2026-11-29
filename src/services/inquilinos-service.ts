@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { contratos, propiedades, inquilinos, type EstadoInquilino } from '@/db/schema';
+import { registrarAuditoria } from '@/lib/auditoria';
 import { badRequest, conflict, notFound } from '@/lib/errores';
 
 export async function listar() {
@@ -21,7 +22,7 @@ export interface DatosInquilino {
   estado?: string;
 }
 
-export async function crear(dto: DatosInquilino) {
+export async function crear(dto: DatosInquilino, adminNombre: string) {
   if (!dto.dni?.trim() || !dto.nombre?.trim()) {
     throw badRequest('DNI y nombre son obligatorios.');
   }
@@ -33,13 +34,14 @@ export async function crear(dto: DatosInquilino) {
       email: dto.email || null,
       estado: 'activo',
     }).returning();
+    await registrarAuditoria(adminNombre, `Registró al inquilino "${nuevo.nombre}"`);
     return nuevo;
   } catch {
     throw conflict('Ya existe un inquilino con ese DNI.');
   }
 }
 
-export async function actualizar(id: number, dto: DatosInquilino) {
+export async function actualizar(id: number, dto: DatosInquilino, adminNombre: string) {
   await getById(id);
   if (dto.estado && !['activo', 'inactivo'].includes(dto.estado)) {
     throw badRequest('Estado inválido.');
@@ -52,15 +54,17 @@ export async function actualizar(id: number, dto: DatosInquilino) {
       email: dto.email ?? null,
       estado: (dto.estado ?? 'activo') as EstadoInquilino,
     }).where(eq(inquilinos.id, id)).returning();
+    await registrarAuditoria(adminNombre, `Editó al inquilino "${editado.nombre}"`);
     return editado;
   } catch {
     throw conflict('Ya existe un inquilino con ese DNI.');
   }
 }
 
-export async function eliminar(id: number) {
-  await getById(id);
+export async function eliminar(id: number, adminNombre: string) {
+  const anterior = await getById(id);
   await db.delete(inquilinos).where(eq(inquilinos.id, id));
+  await registrarAuditoria(adminNombre, `Eliminó al inquilino "${anterior.nombre}"`);
 }
 
 export async function getContratos(id: number) {

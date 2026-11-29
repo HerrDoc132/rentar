@@ -15,7 +15,7 @@ export async function DELETE(_r: Request, { params }: Ctx) {
   try {
     const u = await requireAuth(); requireAdmin(u);
     const { id } = await params;
-    await service.eliminar(Number(id));
+    await service.eliminar(Number(id), u.nombre);
     return NextResponse.json({ ok: true });
   } catch (e) { return errorResponse(e); }
 }
