@@ -27,8 +27,9 @@ export function AsignarRolModal({ usuario, onAsignado }: Props) {
   const dispatch = useAppDispatch();
   const [abierto, setAbierto] = useState(false);
   const [rol, setRol] = useState<Rol>(usuario.rol);
-  const [propietarioId, setPropietarioId] = useState('0');
-  const [inquilinoId, setInquilinoId] = useState('0');
+  // Partir de la vinculación actual evita borrarla al guardar sin reelegir.
+  const [propietarioId, setPropietarioId] = useState(String(usuario.propietarioId ?? '0'));
+  const [inquilinoId, setInquilinoId] = useState(String(usuario.inquilinoId ?? '0'));
   const [propietarios, setPropietarios] = useState<Opcion[]>([]);
   const [inquilinos, setInquilinos] = useState<Opcion[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -116,6 +117,10 @@ export function AsignarRolModal({ usuario, onAsignado }: Props) {
                 onChange={(e) => setPropietarioId(e.target.value)}
               >
                 <option value="0">Elegí un propietario</option>
+                {propietarioId !== '0'
+                  && !propietarios.some((p) => p.id === Number(propietarioId)) && (
+                    <option value={propietarioId}>Propietario #{propietarioId}</option>
+                  )}
                 {propietarios.map((p) => (
                   <option key={p.id} value={String(p.id)}>{p.nombre}</option>
                 ))}
@@ -133,6 +138,10 @@ export function AsignarRolModal({ usuario, onAsignado }: Props) {
                 onChange={(e) => setInquilinoId(e.target.value)}
               >
                 <option value="0">Elegí un inquilino</option>
+                {inquilinoId !== '0'
+                  && !inquilinos.some((i) => i.id === Number(inquilinoId)) && (
+                    <option value={inquilinoId}>Inquilino #{inquilinoId}</option>
+                  )}
                 {inquilinos.map((i) => (
                   <option key={i.id} value={String(i.id)}>{i.nombre}</option>
                 ))}

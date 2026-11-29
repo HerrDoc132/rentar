@@ -113,6 +113,54 @@ describe('AsignarRolModal', () => {
     expect(screen.queryByLabelText('Inquilino')).not.toBeInTheDocument();
   });
 
+  it('conserva el propietario vinculado si el admin no vuelve a elegirlo', async () => {
+    const vinculado: UsuarioItem = { ...usuario, rol: 'propietario', propietarioId: 2 };
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === '/api/propietarios') {
+        return respuesta({ propietarios: [{ id: 2, nombre: 'Juan Pérez' }] });
+      }
+      if (init?.method === 'PATCH' && url === '/api/usuarios/3') {
+        return respuesta({ usuario: vinculado });
+      }
+      throw new Error(`fetch inesperado: ${url}`);
+    });
+    const onAsignado = vi.fn();
+    renderConStore(<AsignarRolModal usuario={vinculado} onAsignado={onAsignado} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Asignar rol' }));
+    expect(await screen.findByLabelText('Propietario')).toHaveValue('2');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar rol' }));
+
+    await waitFor(() => expect(onAsignado).toHaveBeenCalled());
+    expect(JSON.parse(fetchMock.mock.calls.find(
+      ([url, init]) => url === '/api/usuarios/3' && init?.method === 'PATCH',
+    )![1].body)).toEqual({ rol: 'propietario', propietarioId: 2, inquilinoId: null });
+  });
+
+  it('conserva el inquilino vinculado si el admin no vuelve a elegirlo', async () => {
+    const vinculado: UsuarioItem = { ...usuario, rol: 'inquilino', inquilinoId: 4 };
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === '/api/inquilinos') {
+        return respuesta({ inquilinos: [{ id: 4, nombre: 'Ana Pérez' }] });
+      }
+      if (init?.method === 'PATCH' && url === '/api/usuarios/3') {
+        return respuesta({ usuario: vinculado });
+      }
+      throw new Error(`fetch inesperado: ${url}`);
+    });
+    const onAsignado = vi.fn();
+    renderConStore(<AsignarRolModal usuario={vinculado} onAsignado={onAsignado} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Asignar rol' }));
+    expect(await screen.findByLabelText('Inquilino')).toHaveValue('4');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar rol' }));
+
+    await waitFor(() => expect(onAsignado).toHaveBeenCalled());
+    expect(JSON.parse(fetchMock.mock.calls.find(
+      ([url, init]) => url === '/api/usuarios/3' && init?.method === 'PATCH',
+    )![1].body)).toEqual({ rol: 'inquilino', propietarioId: null, inquilinoId: 4 });
+  });
+
   it('muestra el error del servidor', async () => {
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
       if (init?.method === 'PATCH' && url === '/api/usuarios/3') {
