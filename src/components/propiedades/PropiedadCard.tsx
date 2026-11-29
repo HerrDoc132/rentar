@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { PropiedadItem } from '@/features/propiedades/propiedadesSlice';
 import { fmtMoneda } from '@/lib/dinero';
+import { urlImagenPropiedad } from '@/lib/imagen';
 
 interface Props {
   propiedad: PropiedadItem;
@@ -9,12 +10,13 @@ interface Props {
 }
 
 export function PropiedadCard({ propiedad, acciones }: Props) {
+  const urlImagen = urlImagenPropiedad(propiedad);
   return (
     <article className="card overflow-hidden">
       <div className="flex h-40 items-center justify-center overflow-hidden bg-slate-100 text-5xl">
-        {propiedad.imagenUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- la URL viene de Vercel Blob; no requiere optimización.
-          <img src={propiedad.imagenUrl} alt={propiedad.nombre} className="h-full w-full object-cover" />
+        {urlImagen ? (
+          // eslint-disable-next-line @next/next/no-img-element -- URL externa/Blob; no requiere optimización.
+          <img src={urlImagen} alt={propiedad.nombre} className="h-full w-full object-cover" />
         ) : (
           <span aria-hidden="true">🏠</span>
         )}

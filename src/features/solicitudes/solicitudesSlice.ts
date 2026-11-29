@@ -20,6 +20,14 @@ export interface SolicitudItem {
   propiedadNombre: string;
 }
 
+export interface CatalogoItem {
+  id: number;
+  tipo: 'pago' | 'documento';
+  descripcion: string;
+  montoCentavos: number | null;
+  activo: boolean;
+}
+
 export interface RequisitoItem {
   id: number;
   solicitudId: number;
@@ -39,6 +47,7 @@ type FilaApi = Omit<SolicitudItem, 'creadoEnTexto'>;
 interface SolicitudesState {
   solicitudes: SolicitudItem[];
   requisitos: RequisitoItem[];
+  catalogo: CatalogoItem[];
   loading: boolean;
   error: string | null;
 }
@@ -46,6 +55,7 @@ interface SolicitudesState {
 const initialState: SolicitudesState = {
   solicitudes: [],
   requisitos: [],
+  catalogo: [],
   loading: false,
   error: null,
 };
@@ -167,6 +177,20 @@ export const cargarRequisitos = createAsyncThunk<RequisitoItem[], number, { reje
   },
 );
 
+export const cargarCatalogo = createAsyncThunk<CatalogoItem[], void, { rejectValue: string }>(
+  'solicitudes/cargarCatalogo',
+  async (_, { rejectWithValue }) => {
+    try {
+      const res = await fetch('/api/solicitudes/requisitos/catalogo', { cache: 'no-store' });
+      if (!res.ok) return rejectWithValue(await leerError(res, 'No se pudo cargar el catálogo de requisitos.'));
+      const data = (await res.json()) as { catalogo: CatalogoItem[] };
+      return data.catalogo;
+    } catch {
+      return rejectWithValue('No se pudo conectar con el servidor.');
+    }
+  },
+);
+
 export const crearRequisito = createAsyncThunk<number, {
   id: number;
   dto: { tipo: 'pago' | 'documento'; descripcion: string; montoCentavos?: number | null; catalogoId?: number | null };
@@ -262,6 +286,12 @@ const solicitudesSlice = createSlice({
       })
       .addCase(cargarRequisitos.rejected, (state, action) => {
         state.error = action.payload ?? 'No se pudieron cargar los requisitos.';
+      })
+      .addCase(cargarCatalogo.fulfilled, (state, action) => {
+        state.catalogo = action.payload;
+      })
+      .addCase(cargarCatalogo.rejected, (state, action) => {
+        state.error = action.payload ?? 'No se pudo cargar el catálogo de requisitos.';
       })
       .addCase(crearRequisito.rejected, (state, action) => {
         state.error = action.payload ?? 'No se pudo agregar el requisito.';

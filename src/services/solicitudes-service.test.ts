@@ -37,18 +37,18 @@ describe('services/solicitudes-service', () => {
   });
 
   it('actualizarEstado rechaza aprobada (solo lo escribe /aprobar)', async () => {
-    await expect(actualizarEstado(11, 'aprobada')).rejects.toMatchObject({ status: 400 });
+    await expect(actualizarEstado(11, 'aprobada', 'Admin')).rejects.toMatchObject({ status: 400 });
     expect(m.update).not.toHaveBeenCalled();
   });
 
   it('actualizarEstado devuelve 404 cuando la solicitud no existe', async () => {
     m.returning.mockResolvedValue([]);
 
-    await expect(actualizarEstado(999, 'contactado')).rejects.toMatchObject({ status: 404 });
+    await expect(actualizarEstado(999, 'contactado', 'Admin')).rejects.toMatchObject({ status: 404 });
   });
 
   it('actualizarEstado persiste los estados permitidos', async () => {
-    await actualizarEstado(11, 'cerrada');
+    await actualizarEstado(11, 'cerrada', 'Admin');
 
     expect(m.set).toHaveBeenCalledWith({ estado: 'cerrada' });
   });

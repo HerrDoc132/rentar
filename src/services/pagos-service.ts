@@ -60,12 +60,13 @@ export async function registrar(dto: DatosPago, adminNombre: string) {
   return nuevo;
 }
 
-export async function cobrar(id: number) {
+export async function cobrar(id: number, adminNombre: string) {
   const hoy = new Date().toISOString().slice(0, 10);
   const [editado] = await db.update(pagos)
     .set({ estado: 'pagado', fechaPago: hoy })
     .where(eq(pagos.id, id)).returning();
   if (!editado) throw notFound('Pago no encontrado.');
+  await registrarAuditoria(adminNombre, `Cobró el pago #${id}`);
   return editado;
 }
 

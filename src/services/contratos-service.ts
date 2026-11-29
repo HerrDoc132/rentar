@@ -138,6 +138,15 @@ export async function getHistorial(id: number) {
     .where(eq(contratoHistorial.contratoId, id));
 }
 
+export async function esPropietarioDelContrato(propietarioId: number, contratoId: number) {
+  const [fila] = await db.select({ id: contratos.id })
+    .from(contratos)
+    .innerJoin(propiedades, eq(contratos.propiedadId, propiedades.id))
+    .where(and(eq(contratos.id, contratoId), eq(propiedades.propietarioId, propietarioId)))
+    .limit(1);
+  return !!fila;
+}
+
 export async function esInquilinoDelContrato(inquilinoId: number, contratoId: number) {
   const [fila] = await db.select({ id: contratos.id }).from(contratos)
     .where(and(eq(contratos.id, contratoId), eq(contratos.inquilinoId, inquilinoId)))

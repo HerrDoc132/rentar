@@ -1,14 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/hooks/redux';
 import {
-  actualizarEstado, cargarRequisitos, listar, limpiarError,
+  actualizarEstado, cargarCatalogo, cargarRequisitos, listar, limpiarError,
   type RequisitoItem, type SolicitudItem,
 } from '@/features/solicitudes/solicitudesSlice';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
+import { formatearFechaHora } from '@/lib/fechas';
 import { RequisitosModal } from './RequisitosModal';
 
 const ESTADOS = ['nueva', 'contactado', 'cerrada'] as const;
@@ -16,10 +17,15 @@ const ESTADOS = ['nueva', 'contactado', 'cerrada'] as const;
 export function SolicitudesTable({ iniciales }: { iniciales: SolicitudItem[] }) {
   const dispatch = useAppDispatch();
   const requisitos = useAppSelector((state): RequisitoItem[] => state.solicitudes.requisitos);
+  const catalogo = useAppSelector((state) => state.solicitudes.catalogo);
   const [filas, setFilas] = useState(iniciales);
   const [guardando, setGuardando] = useState<number | null>(null);
   const [seleccionada, setSeleccionada] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void dispatch(cargarCatalogo());
+  }, [dispatch]);
 
   function abrirRequisitos(id: number) {
     setSeleccionada(id);
@@ -67,7 +73,15 @@ export function SolicitudesTable({ iniciales }: { iniciales: SolicitudItem[] }) 
                 <td>{s.visitanteEmail ?? '—'}</td>
                 <td>
                   {s.estado === 'aprobada' ? (
-                    <span className="badge bg-green-100 text-green-800">aprobada</span>
+                    <>
+                      <span className="badge bg-green-100 text-green-800">aprobada</span>
+                      <span className="mt-1 block text-xs text-slate-500">
+                        {`Aprobada el ${formatearFechaHora(s.aprobadaEn)} por ${s.aprobadaPor ?? '—'}`}
+                      </span>
+                      {s.usuarioCreadoId != null && (
+                        <span className="block text-xs text-slate-500">{`Usuario creado: #${s.usuarioCreadoId}`}</span>
+                      )}
+                    </>
                   ) : (
                     <Select
                       value={s.estado}
@@ -110,6 +124,7 @@ export function SolicitudesTable({ iniciales }: { iniciales: SolicitudItem[] }) 
           key={s.id}
           solicitud={s}
           requisitos={requisitos}
+          catalogo={catalogo}
           open={seleccionada === s.id}
           onOpenChange={(abierto) => { if (!abierto) setSeleccionada(null); }}
           trigger={false}

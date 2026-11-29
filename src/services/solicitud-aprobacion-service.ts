@@ -39,7 +39,11 @@ export async function listarCatalogo() {
     .limit(50);
 }
 
-export async function crearRequisito(solicitudId: number, dto: DatosRequisito): Promise<number> {
+export async function crearRequisito(
+  solicitudId: number,
+  dto: DatosRequisito,
+  adminNombre: string,
+): Promise<number> {
   const descripcion = (dto.descripcion ?? '').trim();
   if (!descripcion) throw badRequest('La descripción del requisito es obligatoria.');
   if (dto.tipo !== 'pago' && dto.tipo !== 'documento') {
@@ -55,10 +59,18 @@ export async function crearRequisito(solicitudId: number, dto: DatosRequisito): 
     verificado: false,
   }).returning({ id: solicitudRequisitos.id });
 
+  await registrarAuditoria(
+    adminNombre,
+    `Agregó el requisito "${descripcion}" a la solicitud #${solicitudId}`,
+  );
   return nuevo.id;
 }
 
-export async function eliminarRequisito(solicitudId: number, requisitoId: number): Promise<void> {
+export async function eliminarRequisito(
+  solicitudId: number,
+  requisitoId: number,
+  adminNombre: string,
+): Promise<void> {
   const eliminados = await db.delete(solicitudRequisitos)
     .where(and(
       eq(solicitudRequisitos.id, requisitoId),
@@ -66,6 +78,10 @@ export async function eliminarRequisito(solicitudId: number, requisitoId: number
     ))
     .returning({ id: solicitudRequisitos.id });
   if (!eliminados.length) throw notFound('Requisito no encontrado.');
+  await registrarAuditoria(
+    adminNombre,
+    `Eliminó el requisito #${requisitoId} de la solicitud #${solicitudId}`,
+  );
 }
 
 export async function verificarRequisito(
@@ -86,6 +102,10 @@ export async function verificarRequisito(
     ))
     .returning({ id: solicitudRequisitos.id });
   if (!actualizados.length) throw notFound('Requisito no encontrado.');
+  await registrarAuditoria(
+    verificadoPor,
+    `${verificado ? 'Verificó' : 'Desverificó'} el requisito #${requisitoId} de la solicitud #${solicitudId}`,
+  );
 }
 
 /** El nombre del blob lo genera el servidor: nunca se confía en el filename del cliente. */
@@ -93,6 +113,7 @@ export async function guardarArchivo(
   solicitudId: number,
   requisitoId: number,
   archivo: Blob & { name?: string },
+  adminNombre: string,
 ): Promise<string> {
   const extension = extname(archivo.name ?? '').toLowerCase().replace(/[^.a-z0-9]/g, '').slice(0, 8);
   const nombre = `solicitudes/${solicitudId}/requisito-${requisitoId}-${Date.now()}-${randomBytes(6).toString('hex')}${extension}`;
@@ -104,6 +125,10 @@ export async function guardarArchivo(
       eq(solicitudRequisitos.id, requisitoId),
       eq(solicitudRequisitos.solicitudId, solicitudId),
     ));
+  await registrarAuditoria(
+    adminNombre,
+    `Subió un archivo para el requisito #${requisitoId} de la solicitud #${solicitudId}`,
+  );
   return url;
 }
 
@@ -124,6 +149,9 @@ export async function aprobarSolicitud(
 
   const email = (solicitud.visitanteEmail ?? '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) throw badRequest('La solicitud no tiene un email válido para aprobar.');
+  if (!(solicitud.visitanteDni ?? '').trim()) {
+    throw badRequest('La solicitud no tiene DNI de visitante.');
+  }
 
   const requisitos = await listarRequisitos(solicitudId);
   const faltantes: string[] = [];
@@ -192,11 +220,15 @@ export async function aprobarSolicitud(
       aprobadoPor,
       `Aprobó la solicitud #${solicitudId} (usuario existente)`,
     );
-    await enviarCorreo({
-      para: email,
-      asunto: 'Tu solicitud fue aprobada en RentAr',
-      html: `<p>Hola,</p><p>Tu solicitud fue aprobada. Ya podés ingresar con tu cuenta existente.</p>`,
-    });
+    try {
+      await enviarCorreo({
+        para: email,
+        asunto: 'Tu solicitud fue aprobada en RentAr',
+        html: `<p>Hola,</p><p>Tu solicitud fue aprobada. Ya podés ingresar con tu cuenta existente.</p>`,
+      });
+    } catch (error) {
+      console.error('No se pudo enviar el correo de aprobación:', error);
+    }
     return { ok: true, usuarioCreadoId: existente.id };
   }
 
@@ -242,17 +274,22 @@ export async function aprobarSolicitud(
     .where(eq(solicitudes.id, solicitudId));
 
   await registrarAuditoria(aprobadoPor, `Aprobó la solicitud #${solicitudId} y creó al inquilino ${email}`);
-  await enviarCorreo({
-    para: email,
-    asunto: 'Tu solicitud fue aprobada en RentAr',
-    html: [
-      '<p>Hola,</p>',
-      '<p>Tu solicitud fue aprobada. Te creamos una cuenta para que puedas ingresar.</p>',
-      `<p>Contraseña temporal: ${temporal}</p>`,
-      `<p><a href="${URL_BASE()}/cambiar-contraseña?token=${token}">Cambiar contraseña</a></p>`,
-      '<p>El link y la contraseña vencen en 24 horas. Debés cambiar la contraseña antes de entrar.</p>',
-    ].join(''),
-  });
+  try {
+    await enviarCorreo({
+      para: email,
+      asunto: 'Tu solicitud fue aprobada en RentAr',
+      html: [
+        '<p>Hola,</p>',
+        '<p>Tu solicitud fue aprobada. Te creamos una cuenta para que puedas ingresar.</p>',
+        `<p>Contraseña temporal: ${temporal}</p>`,
+        `<p><a href="${URL_BASE()}/cambiar-contraseña?token=${token}">Cambiar contraseña</a></p>`,
+        '<p>El link y la contraseña vencen en 24 horas. Debés cambiar la contraseña antes de entrar.</p>',
+      ].join(''),
+    });
+  } catch (error) {
+    // La aprobación ya quedó persistida: no convertimos un fallo de Resend en un 500.
+    console.error('No se pudo enviar el correo de aprobación:', error);
+  }
 
   return { ok: true, usuarioCreadoId: usuario.id };
 }

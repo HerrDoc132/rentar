@@ -5,8 +5,9 @@ import { useAppDispatch, useAppSelector } from '@/hooks/redux';
 import {
   aprobar, borrarRequisito, cargarRequisitos, crearRequisito, limpiarError,
   subirDocumento, verificarRequisito,
-  type RequisitoItem, type SolicitudItem,
+  type CatalogoItem, type RequisitoItem, type SolicitudItem,
 } from '@/features/solicitudes/solicitudesSlice';
+import { formatearFechaHora } from '@/lib/fechas';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -14,12 +15,6 @@ import { Label } from '@/components/ui/label';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog';
-
-interface CatalogoItem {
-  id: number;
-  tipo: 'pago' | 'documento';
-  descripcion: string;
-}
 
 interface Props {
   solicitud: SolicitudItem;
@@ -84,7 +79,12 @@ export function RequisitosModal({
     if (!item) return;
     void ejecutar(() => dispatch(crearRequisito({
       id: solicitud.id,
-      dto: { catalogoId: item.id, tipo: item.tipo, descripcion: item.descripcion },
+      dto: {
+        catalogoId: item.id,
+        tipo: item.tipo,
+        descripcion: item.descripcion,
+        montoCentavos: item.montoCentavos,
+      },
     })).unwrap());
     setCatalogoId('');
   }
@@ -138,6 +138,11 @@ export function RequisitosModal({
                 <Label htmlFor={`requisito-${requisito.id}`} className="flex-1">
                   <span className="font-normal text-slate-500">{requisito.tipo}:</span>{' '}
                   <span>{requisito.descripcion}</span>
+                  {requisito.verificado && (
+                    <span className="block text-xs text-green-700">
+                      {`Verificado por ${requisito.verificadoPor ?? '—'} el ${formatearFechaHora(requisito.verificadoEn)}`}
+                    </span>
+                  )}
                 </Label>
                 <span className="text-xs text-slate-500">{money(requisito.montoCentavos)}</span>
                 {requisito.blobUrl && (

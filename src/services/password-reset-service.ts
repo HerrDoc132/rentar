@@ -43,16 +43,21 @@ export async function solicitarRecuperacion(emailCrudo: string): Promise<void> {
     expiraEn,
   });
 
-  await enviarCorreo({
-    para: encontrados[0].email,
-    asunto: 'Recuperá tu contraseña en RentAr',
-    html: [
-      '<p>Hola,</p>',
-      '<p>Usá este link para restablecer tu contraseña. Válido por 1 hora:</p>',
-      `<p><a href="${urlBase()}/restablecer-contraseña?token=${token}">Restablecer contraseña</a></p>`,
-      '<p>Si no fuiste vos, ignorá este correo.</p>',
-    ].join(''),
-  });
+  try {
+    await enviarCorreo({
+      para: encontrados[0].email,
+      asunto: 'Recuperá tu contraseña en RentAr',
+      html: [
+        '<p>Hola,</p>',
+        '<p>Usá este link para restablecer tu contraseña. Válido por 1 hora:</p>',
+        `<p><a href="${urlBase()}/restablecer-contraseña?token=${token}">Restablecer contraseña</a></p>`,
+        '<p>Si no fuiste vos, ignorá este correo.</p>',
+      ].join(''),
+    });
+  } catch (error) {
+    // La respuesta al cliente siempre es uniforme; el token queda persistido para reenvío manual.
+    console.error('No se pudo enviar el correo de recuperación:', error);
+  }
 }
 
 /** Valida el token, hashea la contraseña nueva, revoca sesiones y deja el listo para iniciar sesión. */

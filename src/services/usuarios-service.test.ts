@@ -34,7 +34,10 @@ describe('services/usuarios-service', () => {
     vi.clearAllMocks();
     m.cadena.limit
       .mockReset()
+      .mockImplementation(() => Promise.resolve([usuario]));
+    m.cadena.limit
       .mockResolvedValueOnce([usuario])
+      .mockResolvedValueOnce([{ id: 2 }])
       .mockResolvedValueOnce([{ ...usuario, rol: 'propietario', propietarioId: 2 }]);
   });
 

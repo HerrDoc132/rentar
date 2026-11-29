@@ -8,7 +8,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
     clearMocks: true,
     restoreMocks: true,
     coverage: {
@@ -18,6 +18,9 @@ export default defineConfig({
         'src/features/**/*.{ts,tsx}',
         'src/lib/**/*.{ts,tsx}',
         'src/hooks/**/*.{ts,tsx}',
+        'src/components/alertas/*.tsx',
+        'src/components/dashboard/*.tsx',
+        'src/components/auditoria/*.tsx',
         'src/components/solicitudes/SolicitudesTable.tsx',
         'src/components/contratos/ContratoForm.tsx',
         'src/components/contratos/ContratosTable.tsx',

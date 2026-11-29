@@ -71,6 +71,7 @@ describe('solicitudesSlice', () => {
     expect(store.getState().solicitudes).toEqual({
       solicitudes: [],
       requisitos: [],
+      catalogo: [],
       loading: false,
       error: 'No hay permisos.',
     });

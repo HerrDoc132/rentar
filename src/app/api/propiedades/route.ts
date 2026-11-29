@@ -43,6 +43,8 @@ export async function POST(request: Request) {
     requireAdmin(usuario);
 
     const formData = await request.formData();
+    const propietarioId = Number(formData.get('propietarioId'));
+    await service.existePropietario(propietarioId);
     const imagenUrl = await subirImagen(formData.get('imagen'));
 
     const propiedad = await service.crear({
@@ -54,7 +56,7 @@ export async function POST(request: Request) {
       habitaciones: Number(formData.get('habitaciones') ?? 1),
       banos: Number(formData.get('banos') ?? 1),
       garage: formData.get('garage') === '1' || formData.get('garage') === 'true',
-      propietarioId: Number(formData.get('propietarioId')),
+      propietarioId,
       imagenSeed: String(formData.get('imagenSeed') ?? ''),
       imagenUrl,
     }, usuario.nombre);

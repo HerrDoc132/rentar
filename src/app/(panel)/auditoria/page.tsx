@@ -1,28 +1,22 @@
 import { requerirPagina } from '@/lib/pagina';
 import { listar } from '@/services/auditoria-service';
+import { AuditoriaTable } from '@/components/auditoria/AuditoriaTable';
+import type { AuditoriaItem } from '@/features/auditoria/auditoriaSlice';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AuditoriaPage() {
   await requerirPagina(true);
   const filas = await listar();
+  const iniciales: AuditoriaItem[] = filas.map((f) => ({
+    ...f,
+    creadoEn: f.creadoEn?.toISOString() ?? null,
+  }));
 
   return (
     <>
       <h1 className="text-2xl font-bold">Auditoría</h1>
-      <div className="card mt-6 overflow-x-auto">
-        <table>
-          <thead><tr><th>Usuario</th><th>Acción</th><th>Fecha</th></tr></thead>
-          <tbody>
-            {filas.map((f) => (
-              <tr key={f.id}>
-                <td className="font-medium">{f.usuario}</td><td>{f.accion}</td>
-                <td>{f.creadoEn?.toLocaleString('es-AR') ?? '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <AuditoriaTable iniciales={iniciales} />
     </>
   );
 }

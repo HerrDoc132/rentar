@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { requerirPagina, esAdmin } from '@/lib/pagina';
 import { LogoutButton } from '@/components/logout-button';
+import { AlertasBadge } from '@/components/alertas/AlertasBadge';
 
 const enlaces = [
   { href: '/dashboard', label: 'Resumen' },
@@ -39,8 +40,13 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         <aside className="w-52 shrink-0">
           <nav className="card flex flex-col gap-1 p-2">
             {enlaces.filter((e) => !e.admin || esAdmin(usuario)).map((e) => (
-              <Link key={e.href} href={e.href} className="rounded-lg px-3 py-2 text-sm hover:bg-slate-100">
-                {e.label}
+              <Link
+                key={e.href}
+                href={e.href}
+                className="flex items-center justify-between rounded-lg px-3 py-2 text-sm hover:bg-slate-100"
+              >
+                <span>{e.label}</span>
+                {e.href === '/alertas' && esAdmin(usuario) && <AlertasBadge />}
               </Link>
             ))}
             <Link href="/" className="mt-2 rounded-lg px-3 py-2 text-sm text-slate-500 hover:bg-slate-100">
