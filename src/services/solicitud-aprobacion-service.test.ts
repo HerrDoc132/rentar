@@ -81,7 +81,7 @@ describe('services/solicitud-aprobacion-service', () => {
     vi.clearAllMocks();
     m.hash.mockResolvedValue('hash-temporal');
     m.compare.mockResolvedValue(false);
-    m.selectChain.limit.mockResolvedValue([]);
+    m.selectChain.limit.mockReset().mockResolvedValue([]);
   });
 
   it('aprueba creando inquilino, usuario inquilino, token de 24 h y correo con la contraseña temporal', async () => {
@@ -150,19 +150,57 @@ describe('services/solicitud-aprobacion-service', () => {
     expect(m.selectChain.limit).toHaveBeenCalledTimes(1);
   });
 
-  it('si el usuario ya existe solo lo asocia y envía una notificación sin contraseña temporal', async () => {
+  it('si el usuario existente está pendiente lo promueve a inquilino y lo vincula', async () => {
     m.selectChain.limit
       .mockResolvedValueOnce([solicitud])
       .mockResolvedValueOnce([pago, documento])
-      .mockResolvedValueOnce([{ id: 55, email: 'juan@test.com' }]);
+      .mockResolvedValueOnce([{ id: 55, email: 'juan@test.com', rol: 'pendiente', inquilinoId: null }])
+      .mockResolvedValueOnce([]);
 
     const resultado = await aprobarSolicitud(7, 'admin@test.com');
 
     expect(resultado).toMatchObject({ ok: true, usuarioCreadoId: 55 });
-    expect(m.insert).not.toHaveBeenCalled();
+    expect(m.insert.mock.calls.some((c) => c[0] === inquilinos)).toBe(true);
+    const indice = m.update.mock.calls.findIndex((c) => c[0] === usuarios);
+    expect(indice).toBeGreaterThanOrEqual(0);
+    expect(m.setUpdate.mock.calls[indice][0]).toMatchObject({
+      rol: 'inquilino', inquilinoId: 99,
+    });
     const correo = m.enviarCorreo.mock.calls[0][0];
     expect(correo.html).not.toContain('Contraseña temporal');
     expect(correo.html).toContain('Tu solicitud fue aprobada');
+  });
+
+  it('reutiliza el inquilino existente con el mismo email en vez de crear otro', async () => {
+    m.selectChain.limit
+      .mockResolvedValueOnce([solicitud])
+      .mockResolvedValueOnce([pago, documento])
+      .mockResolvedValueOnce([{ id: 55, email: 'juan@test.com', rol: 'pendiente', inquilinoId: null }])
+      .mockResolvedValueOnce([{ id: 12, email: 'juan@test.com' }]);
+
+    await expect(aprobarSolicitud(7, 'admin@test.com')).resolves.toMatchObject({
+      ok: true, usuarioCreadoId: 55,
+    });
+
+    expect(m.insert).not.toHaveBeenCalled();
+    const indice = m.update.mock.calls.findIndex((c) => c[0] === usuarios);
+    expect(m.setUpdate.mock.calls[indice][0]).toMatchObject({
+      rol: 'inquilino', inquilinoId: 12,
+    });
+  });
+
+  it('no cambia el rol de un usuario ya privilegiado', async () => {
+    m.selectChain.limit
+      .mockResolvedValueOnce([solicitud])
+      .mockResolvedValueOnce([pago, documento])
+      .mockResolvedValueOnce([{ id: 55, email: 'juan@test.com', rol: 'admin', inquilinoId: null }]);
+
+    await expect(aprobarSolicitud(7, 'admin@test.com')).resolves.toMatchObject({
+      ok: true, usuarioCreadoId: 55,
+    });
+
+    expect(m.insert).not.toHaveBeenCalled();
+    expect(m.update.mock.calls.some((c) => c[0] === usuarios)).toBe(false);
   });
 
   it('verificarRequisito guarda quién y cuándo verificó, y falla con 404 si no existe', async () => {
