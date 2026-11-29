@@ -21,7 +21,10 @@ describe('SolicitudesTable', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    fetchMock = vi.fn();
+    fetchMock = vi.fn(async (url: string) => {
+      if (url === '/api/solicitudes/requisitos/catalogo') return respuesta({ catalogo: [] });
+      return undefined;
+    });
     vi.stubGlobal('fetch', fetchMock);
   });
 
@@ -38,6 +41,7 @@ describe('SolicitudesTable', () => {
 
   it('conserva todas las columnas al cambiar el estado (regresión PR #5)', async () => {
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === '/api/solicitudes/requisitos/catalogo') return respuesta({ catalogo: [] });
       if (init?.method === 'PATCH') return respuesta({ ok: true });
       if (url === '/api/solicitudes') {
         return respuesta({ solicitudes: [{ ...fila, estado: 'contactado' }] });
@@ -65,7 +69,11 @@ describe('SolicitudesTable', () => {
   });
 
   it('mantiene las filas y muestra el error si el PATCH falla', async () => {
-    fetchMock.mockResolvedValueOnce(respuestaError('Estado no permitido.', 400));
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === '/api/solicitudes/requisitos/catalogo') return respuesta({ catalogo: [] });
+      if (init?.method === 'PATCH') return respuestaError('Estado no permitido.', 400);
+      throw new Error(`fetch inesperado: ${url}`);
+    });
 
     renderConStore(<SolicitudesTable iniciales={[inicial]} />);
     fireEvent.change(screen.getByLabelText('Estado de la solicitud 7'), {
@@ -92,7 +100,10 @@ describe('SolicitudesTable', () => {
   });
 
   it('abre el panel de requisitos de la solicitud desde la fila', () => {
-    fetchMock.mockResolvedValue(respuesta({ requisitos: [] }));
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/solicitudes/requisitos/catalogo') return respuesta({ catalogo: [] });
+      return respuesta({ requisitos: [] });
+    });
     renderConStore(<SolicitudesTable iniciales={[inicial]} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Requisitos de la solicitud 7' }));
