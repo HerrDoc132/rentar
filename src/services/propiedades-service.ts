@@ -99,7 +99,10 @@ export async function listar(
   };
 }
 
-export async function getById(id: number) {
+async function buscarPorId(id: number, soloDisponibles = false) {
+  const condicion = soloDisponibles
+    ? and(eq(propiedades.id, id), eq(propiedades.estado, 'disponible'))
+    : eq(propiedades.id, id);
   const [fila] = await db
     .select({
       id: propiedades.id,
@@ -119,10 +122,20 @@ export async function getById(id: number) {
     })
     .from(propiedades)
     .innerJoin(propietarios, eq(propiedades.propietarioId, propietarios.id))
-    .where(eq(propiedades.id, id))
+    .where(condicion)
     .limit(1);
   if (!fila) throw notFound('Propiedad no encontrada.');
   return fila;
+}
+
+/** Para el panel: vea cualquier propiedad, incluso ocupada o en mantenimiento. */
+export async function getById(id: number) {
+  return await buscarPorId(id);
+}
+
+/** Para el catálogo público: sólo propiedades disponibles. */
+export async function getByIdPublico(id: number) {
+  return await buscarPorId(id, true);
 }
 
 export interface DatosPropiedad {

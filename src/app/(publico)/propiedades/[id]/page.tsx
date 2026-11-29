@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getById } from '@/services/propiedades-service';
+import { getByIdPublico } from '@/services/propiedades-service';
 import { fmtMoneda } from '@/lib/dinero';
 import { SolicitudForm } from '@/components/solicitud-form';
 
@@ -10,7 +10,7 @@ export default async function DetallePropiedad({ params }: { params: Promise<{ i
   const { id } = await params;
   let propiedad;
   try {
-    propiedad = await getById(Number(id));
+    propiedad = await getByIdPublico(Number(id));
   } catch {
     notFound();
   }
