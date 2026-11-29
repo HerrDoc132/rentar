@@ -192,11 +192,15 @@ export async function aprobarSolicitud(
       aprobadoPor,
       `Aprobó la solicitud #${solicitudId} (usuario existente)`,
     );
-    await enviarCorreo({
-      para: email,
-      asunto: 'Tu solicitud fue aprobada en RentAr',
-      html: `<p>Hola,</p><p>Tu solicitud fue aprobada. Ya podés ingresar con tu cuenta existente.</p>`,
-    });
+    try {
+      await enviarCorreo({
+        para: email,
+        asunto: 'Tu solicitud fue aprobada en RentAr',
+        html: `<p>Hola,</p><p>Tu solicitud fue aprobada. Ya podés ingresar con tu cuenta existente.</p>`,
+      });
+    } catch (error) {
+      console.error('No se pudo enviar el correo de aprobación:', error);
+    }
     return { ok: true, usuarioCreadoId: existente.id };
   }
 
@@ -242,17 +246,22 @@ export async function aprobarSolicitud(
     .where(eq(solicitudes.id, solicitudId));
 
   await registrarAuditoria(aprobadoPor, `Aprobó la solicitud #${solicitudId} y creó al inquilino ${email}`);
-  await enviarCorreo({
-    para: email,
-    asunto: 'Tu solicitud fue aprobada en RentAr',
-    html: [
-      '<p>Hola,</p>',
-      '<p>Tu solicitud fue aprobada. Te creamos una cuenta para que puedas ingresar.</p>',
-      `<p>Contraseña temporal: ${temporal}</p>`,
-      `<p><a href="${URL_BASE()}/cambiar-contraseña?token=${token}">Cambiar contraseña</a></p>`,
-      '<p>El link y la contraseña vencen en 24 horas. Debés cambiar la contraseña antes de entrar.</p>',
-    ].join(''),
-  });
+  try {
+    await enviarCorreo({
+      para: email,
+      asunto: 'Tu solicitud fue aprobada en RentAr',
+      html: [
+        '<p>Hola,</p>',
+        '<p>Tu solicitud fue aprobada. Te creamos una cuenta para que puedas ingresar.</p>',
+        `<p>Contraseña temporal: ${temporal}</p>`,
+        `<p><a href="${URL_BASE()}/cambiar-contraseña?token=${token}">Cambiar contraseña</a></p>`,
+        '<p>El link y la contraseña vencen en 24 horas. Debés cambiar la contraseña antes de entrar.</p>',
+      ].join(''),
+    });
+  } catch (error) {
+    // La aprobación ya quedó persistida: no convertimos un fallo de Resend en un 500.
+    console.error('No se pudo enviar el correo de aprobación:', error);
+  }
 
   return { ok: true, usuarioCreadoId: usuario.id };
 }
