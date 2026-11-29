@@ -227,7 +227,9 @@ describe('services/solicitud-aprobacion-service', () => {
   });
 
   it('guardarArchivo genera el nombre en el servidor y guarda la URL', async () => {
-    await expect(guardarArchivo(7, 2, new File(['x'], 'dni.pdf', { type: 'application/pdf' })))
+    await expect(guardarArchivo(
+      7, 2, new File(['x'], 'dni.pdf', { type: 'application/pdf' }), 'admin@test.com',
+    ))
       .resolves.toBe('https://blob.test/requisito.pdf');
 
     const nombre = m.subirArchivo.mock.calls[0][0];
@@ -239,13 +241,15 @@ describe('services/solicitud-aprobacion-service', () => {
   it('crearRequisito y eliminarRequisito usan la solicitud correcta', async () => {
     m.returningInsert.mockResolvedValueOnce([{ id: 12 }]);
 
-    await expect(crearRequisito(7, { tipo: 'pago', descripcion: 'Primer mes', montoCentavos: 10000 }))
+    await expect(crearRequisito(
+      7, { tipo: 'pago', descripcion: 'Primer mes', montoCentavos: 10000 }, 'admin@test.com',
+    ))
       .resolves.toBe(12);
     expect(m.valuesInsert.mock.calls[0][0]).toMatchObject({
       solicitudId: 7, tipo: 'pago', descripcion: 'Primer mes', montoCentavos: 10000,
     });
 
-    await expect(eliminarRequisito(7, 12)).resolves.toBeUndefined();
+    await expect(eliminarRequisito(7, 12, 'admin@test.com')).resolves.toBeUndefined();
     expect(m.whereDelete).toHaveBeenCalled();
   });
 });

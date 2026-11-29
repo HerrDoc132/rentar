@@ -35,15 +35,6 @@ import {
   crearRequisito, eliminarRequisito, guardarArchivo, verificarRequisito,
 } from './solicitud-aprobacion-service';
 
-type ConActor<T> = T extends (...args: infer A) => infer R
-  ? (...args: [...A, actor: string]) => R
-  : never;
-
-const crear = crearRequisito as ConActor<typeof crearRequisito>;
-const eliminar = eliminarRequisito as ConActor<typeof eliminarRequisito>;
-const guardar = guardarArchivo as ConActor<typeof guardarArchivo>;
-const verificar = verificarRequisito as ConActor<typeof verificarRequisito>;
-
 describe('auditoría de requisitos y archivos', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -53,7 +44,7 @@ describe('auditoría de requisitos y archivos', () => {
   });
 
   it('registra quién agregó un requisito', async () => {
-    await crear(7, { tipo: 'pago', descripcion: 'Reserva' }, 'admin@gmail.com');
+    await crearRequisito(7, { tipo: 'pago', descripcion: 'Reserva' }, 'admin@gmail.com');
 
     expect(m.registrarAuditoria).toHaveBeenCalledWith(
       'admin@gmail.com', expect.stringContaining('Agregó el requisito'),
@@ -61,7 +52,7 @@ describe('auditoría de requisitos y archivos', () => {
   });
 
   it('registra quién verificó un requisito', async () => {
-    await verificar(7, 2, true, 'admin@gmail.com');
+    await verificarRequisito(7, 2, true, 'admin@gmail.com');
 
     expect(m.registrarAuditoria).toHaveBeenCalledWith(
       'admin@gmail.com', expect.stringContaining('Verificó el requisito'),
@@ -69,7 +60,7 @@ describe('auditoría de requisitos y archivos', () => {
   });
 
   it('registra quién borró un requisito', async () => {
-    await eliminar(7, 12, 'admin@gmail.com');
+    await eliminarRequisito(7, 12, 'admin@gmail.com');
 
     expect(m.registrarAuditoria).toHaveBeenCalledWith(
       'admin@gmail.com', expect.stringContaining('Eliminó el requisito'),
@@ -77,7 +68,7 @@ describe('auditoría de requisitos y archivos', () => {
   });
 
   it('registra quién subió un archivo', async () => {
-    await guardar(7, 2, new File(['x'], 'dni.pdf'), 'admin@gmail.com');
+    await guardarArchivo(7, 2, new File(['x'], 'dni.pdf'), 'admin@gmail.com');
 
     expect(m.registrarAuditoria).toHaveBeenCalledWith(
       'admin@gmail.com', expect.stringContaining('Subió un archivo'),

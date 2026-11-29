@@ -30,7 +30,7 @@ export async function POST(request: Request, { params }: Ctx) {
     requireAdmin(usuario);
     const { id } = await params;
     const body = (await request.json()) as service.DatosRequisito;
-    const requisitoId = await service.crearRequisito(idPositivo(id), body);
+    const requisitoId = await service.crearRequisito(idPositivo(id), body, usuario.email);
     return NextResponse.json({ id: requisitoId }, { status: 201 });
   } catch (error) {
     return errorResponse(error);

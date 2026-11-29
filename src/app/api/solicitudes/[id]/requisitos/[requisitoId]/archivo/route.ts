@@ -22,6 +22,7 @@ export async function POST(request: Request, { params }: Ctx) {
       idPositivo(id),
       idPositivo(requisitoId),
       Object.assign(archivo, { name: archivo instanceof File ? archivo.name : '' }),
+      usuario.email,
     );
     return NextResponse.json({ blobUrl });
   } catch (error) {
