@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UsuarioPublico } from '@/db/schema';
 
 const m = vi.hoisted(() => ({
@@ -34,6 +34,14 @@ function usuario(rol: string, extra: Partial<UsuarioPublico> = {}): UsuarioPubli
 }
 
 describe('GET /api/contratos/[id]/historial', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    m.esInquilinoDelContrato.mockReset();
+    m.esPropietarioDelContrato.mockReset();
+    m.getById.mockResolvedValue(contrato);
+    m.getHistorial.mockResolvedValue(historial);
+  });
+
   it.each([
     ['admin', {}],
     ['inquilino', { inquilinoId: 7 }],
