@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/hooks/redux';
 import {
-  actualizarEstado, cargarRequisitos, listar, limpiarError,
+  actualizarEstado, cargarCatalogo, cargarRequisitos, listar, limpiarError,
   type RequisitoItem, type SolicitudItem,
 } from '@/features/solicitudes/solicitudesSlice';
 import {
@@ -16,10 +16,15 @@ const ESTADOS = ['nueva', 'contactado', 'cerrada'] as const;
 export function SolicitudesTable({ iniciales }: { iniciales: SolicitudItem[] }) {
   const dispatch = useAppDispatch();
   const requisitos = useAppSelector((state): RequisitoItem[] => state.solicitudes.requisitos);
+  const catalogo = useAppSelector((state) => state.solicitudes.catalogo);
   const [filas, setFilas] = useState(iniciales);
   const [guardando, setGuardando] = useState<number | null>(null);
   const [seleccionada, setSeleccionada] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void dispatch(cargarCatalogo());
+  }, [dispatch]);
 
   function abrirRequisitos(id: number) {
     setSeleccionada(id);
@@ -110,6 +115,7 @@ export function SolicitudesTable({ iniciales }: { iniciales: SolicitudItem[] }) 
           key={s.id}
           solicitud={s}
           requisitos={requisitos}
+          catalogo={catalogo}
           open={seleccionada === s.id}
           onOpenChange={(abierto) => { if (!abierto) setSeleccionada(null); }}
           trigger={false}

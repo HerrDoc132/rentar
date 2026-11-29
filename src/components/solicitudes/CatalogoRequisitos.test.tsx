@@ -38,7 +38,7 @@ describe('catálogo de requisitos', () => {
       if (u.includes('/requisitos/catalogo')) {
         return Promise.resolve(respuesta({ catalogo }));
       }
-      if (u.endsWith('/requisitos') && init?.method === 'GET') {
+      if (u.endsWith('/requisitos') && (!init?.method || init.method === 'GET')) {
         return Promise.resolve(respuesta({ requisitos: [] }));
       }
       if (u.endsWith('/requisitos') && init?.method === 'POST') {
