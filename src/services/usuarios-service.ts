@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { usuarios, type Rol } from '@/db/schema';
+import { inquilinos, propietarios, usuarios, type Rol } from '@/db/schema';
 import { registrarAuditoria } from '@/lib/auditoria';
 import { badRequest, notFound } from '@/lib/errores';
 
@@ -42,12 +42,18 @@ export async function actualizar(
       if (!idPropietario || idPropietario <= 0 || !Number.isInteger(idPropietario)) {
         throw badRequest('Debe vincular un propietario para asignar el rol propietario.');
       }
+      const [vinculo] = await db.select({ id: propietarios.id })
+        .from(propietarios).where(eq(propietarios.id, idPropietario)).limit(1);
+      if (!vinculo) throw badRequest('El propietario indicado no existe.');
       propietarioId = idPropietario;
     } else if (dto.rol === 'inquilino') {
       const idInquilino = dto.inquilinoId;
       if (!idInquilino || idInquilino <= 0 || !Number.isInteger(idInquilino)) {
         throw badRequest('Debe vincular un inquilino para asignar el rol inquilino.');
       }
+      const [vinculo] = await db.select({ id: inquilinos.id })
+        .from(inquilinos).where(eq(inquilinos.id, idInquilino)).limit(1);
+      if (!vinculo) throw badRequest('El inquilino indicado no existe.');
       inquilinoId = idInquilino;
     }
 
