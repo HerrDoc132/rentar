@@ -93,3 +93,10 @@ export async function eliminar(id: number, adminNombre: string) {
   await db.delete(usuarios).where(eq(usuarios.id, id));
   await registrarAuditoria(adminNombre, `Eliminó al usuario "${anterior.nombre}"`);
 }
+
+export async function existeUsuario(id: number): Promise<boolean> {
+  const [fila] = await db.select({ id: usuarios.id }).from(usuarios)
+    .where(eq(usuarios.id, id)).limit(1);
+  if (!fila) throw badRequest('El usuario indicado no existe.');
+  return true;
+}
