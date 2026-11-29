@@ -24,6 +24,6 @@ CREATE TABLE `solicitud_requisitos` (
 --> statement-breakpoint
 ALTER TABLE `password_reset_tokens` ADD `tipo` text DEFAULT 'recuperacion' NOT NULL;--> statement-breakpoint
 ALTER TABLE `solicitudes` ADD `visitante_dni` text;--> statement-breakpoint
-ALTER TABLE `solicitudes` ADD `aprobada_en` integer DEFAULT (unixepoch());--> statement-breakpoint
+ALTER TABLE `solicitudes` ADD `aprobada_en` integer;--> statement-breakpoint
 ALTER TABLE `solicitudes` ADD `aprobada_por` text;--> statement-breakpoint
 ALTER TABLE `solicitudes` ADD `usuario_creado_id` integer REFERENCES usuarios(id);
