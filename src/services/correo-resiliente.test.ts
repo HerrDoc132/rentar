@@ -41,6 +41,17 @@ describe('fallo de Resend no rompe la operación', () => {
     expect(m.insert).toHaveBeenCalled();
   });
 
+  it('aprobarSolicitud exige DNI también para usuarios existentes', async () => {
+    m.cadena.limit
+      .mockResolvedValueOnce([{ id: 5, estado: 'nueva', visitanteEmail: 'existente@test.com', visitanteDni: '' }])
+      .mockResolvedValueOnce([
+        { tipo: 'pago', verificado: true }, { tipo: 'documento', verificado: true },
+      ])
+      .mockResolvedValueOnce([{ id: 3, email: 'existente@test.com', rol: 'inquilino', inquilinoId: 4 }]);
+
+    await expect(aprobarSolicitud(5, 'Admin')).rejects.toMatchObject({ status: 400 });
+  });
+
   it('aprobarSolicitud no lanza aunque falle el correo de activación', async () => {
     m.cadena.limit
       .mockResolvedValueOnce([{
