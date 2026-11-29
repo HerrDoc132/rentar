@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NextRequest } from 'next/server';
 
 const m = vi.hoisted(() => ({
-  redirect: vi.fn((_destino: { pathname: string }) => ({ tipo: 'redirect' })),
+  redirect: vi.fn((destino: { pathname: string }) => {
+    void destino;
+    return { tipo: 'redirect' };
+  }),
   next: vi.fn(() => ({ tipo: 'next' })),
 }));
 
