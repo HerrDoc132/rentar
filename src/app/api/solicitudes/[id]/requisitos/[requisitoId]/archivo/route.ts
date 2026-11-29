@@ -21,7 +21,7 @@ export async function POST(request: Request, { params }: Ctx) {
     const blobUrl = await guardarArchivo(
       idPositivo(id),
       idPositivo(requisitoId),
-      Object.assign(archivo, { name: archivo instanceof File ? archivo.name : '' }),
+      archivo as Blob & { name?: string },
       usuario.email,
     );
     return NextResponse.json({ blobUrl });
