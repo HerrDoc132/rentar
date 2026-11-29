@@ -45,11 +45,47 @@ describe('errores HTTP', () => {
     const respuesta = errorResponse(new Error('contrasena=secreto'));
 
     expect(NextResponse.json).toHaveBeenCalledWith(
-      { error: 'Error interno.' },
+      { error: 'Error interno.', id: expect.any(String) },
       { status: 500 },
     );
     expect(respuesta.status).toBe(500);
     expect(spy).toHaveBeenCalled();
     expect(JSON.stringify(respuesta)).not.toContain('secreto');
+  });
+
+  it('errorResponse muestra un mensaje específico y sin stack en la respuesta', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const respuesta = errorResponse(new Error('BLOB_READ_WRITE_TOKEN no disponible'));
+
+    expect((respuesta as unknown as { body: unknown }).body).toMatchObject({
+      error: 'BLOB_READ_WRITE_TOKEN no disponible',
+      id: expect.any(String),
+    });
+    expect(respuesta.status).toBe(500);
+    expect(JSON.stringify(respuesta)).not.toContain(' at ');
+  });
+
+  it('errorResponse registra mensaje, contexto e ID en el servidor', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const respuesta = errorResponse(new Error('fallo de Blob'), 'solicitudes/archivo');
+    const id = (respuesta as unknown as { body: { id: string } }).body.id;
+
+    expect(spy).toHaveBeenCalledWith(
+      '[error]',
+      expect.objectContaining({ id, contexto: 'solicitudes/archivo', mensaje: 'fallo de Blob' }),
+    );
+  });
+
+  it('errorResponse generaliza valores que no son Error', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const respuesta = errorResponse('fallo inesperado');
+
+    expect((respuesta as unknown as { body: unknown }).body).toMatchObject({
+      error: 'Error interno.',
+      id: expect.any(String),
+    });
   });
 });
