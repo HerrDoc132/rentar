@@ -26,6 +26,6 @@ export async function POST(request: Request, { params }: Ctx) {
     );
     return NextResponse.json({ blobUrl });
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(error, 'solicitudes/archivo');
   }
 }
