@@ -124,6 +124,9 @@ export async function aprobarSolicitud(
 
   const email = (solicitud.visitanteEmail ?? '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) throw badRequest('La solicitud no tiene un email válido para aprobar.');
+  if (!(solicitud.visitanteDni ?? '').trim()) {
+    throw badRequest('La solicitud no tiene DNI de visitante.');
+  }
 
   const requisitos = await listarRequisitos(solicitudId);
   const faltantes: string[] = [];

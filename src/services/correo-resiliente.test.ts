@@ -30,7 +30,8 @@ import { aprobarSolicitud } from './solicitud-aprobacion-service';
 describe('fallo de Resend no rompe la operación', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    m.enviarCorreo.mockResolvedValue(undefined);
+    m.cadena.limit.mockReset().mockResolvedValue([]);
+    m.enviarCorreo.mockReset().mockResolvedValue(undefined);
   });
 
   it('solicitarRecuperacion responde igual aunque falle el correo', async () => {
